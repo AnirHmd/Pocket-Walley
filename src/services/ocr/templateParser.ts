@@ -561,6 +561,7 @@ export function parseWithTemplate(
   // geometry so columnar receipts keep each product on one line with its prices.
   const allLines = reconstructRows(blocks);
   const textBasedResult = parseReceipt(allLines, parserOptions);
+  if (textBasedResult.countryCode === 'CA') return textBasedResult;
   logger.log('Text-based baseline:', {
     items: textBasedResult.items.length,
     total: textBasedResult.total,
@@ -815,6 +816,7 @@ export function parseWithSpatialCorrelation(
   // columnar receipts keep each product on one line with its prices.
   const allLines = reconstructRows(blocks);
   const textBasedResult = parseReceipt(allLines, options?.parserOptions);
+  if (textBasedResult.countryCode === 'CA') return textBasedResult;
 
   // Detect regional preset if not provided
   const preset = options?.preset || detectRegionFromText(rawText);

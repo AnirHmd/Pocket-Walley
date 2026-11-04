@@ -32,7 +32,7 @@ test('setup clears, seeds and settles the preferences before the dashboard', asy
   const d = deps();
   expect(await runScreenshotStep('setup', {}, d)).toBe('/');
   expect(d.calls).toEqual(['clear', 'seed', 'language', 'scheme', 'onboarding']);
-  expect(d.setLanguage).toHaveBeenCalledWith('es');
+  expect(d.setLanguage).toHaveBeenCalledWith('fr');
   expect(d.setColorScheme).toHaveBeenCalledWith('light');
 });
 

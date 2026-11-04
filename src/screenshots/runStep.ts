@@ -6,7 +6,7 @@ export type ScreenshotStep = 'setup' | 'review' | 'reading';
 export interface ScreenshotDeps {
   clearAllData: () => Promise<void>;
   seedDemoData: () => Promise<unknown>;
-  setLanguage: (language: 'es') => void;
+  setLanguage: (language: 'fr') => void;
   setColorScheme: (scheme: 'light') => void;
   completeOnboarding: () => void;
   processCapture: (input: CaptureProcessInput) => Promise<CaptureProcessResult>;
@@ -34,7 +34,7 @@ async function openPhoto(uri: string | undefined, deps: ScreenshotDeps): Promise
 
 /**
  * Puts the app in the state one store screenshot needs and returns the route
- * to show: demo data in Spanish on a light theme, or the sample ticket read
+ * to show: demo data in French on a light theme, or the sample ticket read
  * into review (optionally with its reading view open).
  */
 export async function runScreenshotStep(
@@ -50,7 +50,7 @@ export async function runScreenshotStep(
     case 'setup':
       await deps.clearAllData();
       await deps.seedDemoData();
-      deps.setLanguage('es');
+      deps.setLanguage('fr');
       deps.setColorScheme('light');
       deps.completeOnboarding();
       return '/';

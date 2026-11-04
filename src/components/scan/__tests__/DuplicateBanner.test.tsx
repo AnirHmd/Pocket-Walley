@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { changeLanguage } from '../../../i18n';
 import { DuplicateBanner } from '../DuplicateBanner';
 import { lightColors } from '@/src/theme/colors';
+
+beforeEach(() => {
+  changeLanguage('en');
+});
 
 // The real icon set loads its font asynchronously and settles after the test
 // has finished, which surfaces as an act() warning unrelated to the assertions.

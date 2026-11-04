@@ -38,8 +38,8 @@ export default function OnboardingScreen() {
   };
 
   const languageOptions: { value: SupportedLanguage; label: string }[] = [
-    { value: 'en', label: 'EN' },
-    { value: 'es', label: 'ES' },
+    { value: 'fr', label: 'Français' },
+    { value: 'en', label: 'English' },
   ];
 
   const appearanceOptions: { value: ColorScheme; label: string }[] = [

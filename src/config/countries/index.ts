@@ -7,6 +7,7 @@ import type { ChainTemplate, CountryCode, CountryDefinition } from './types';
 import { AUSTRIA, AUSTRIA_CHAINS } from './at';
 import { SPAIN, SPAIN_CHAINS } from './es';
 import { PORTUGAL, PORTUGAL_CHAINS } from './pt';
+import { CANADA } from './ca';
 
 export type { ChainTemplate, CountryCode, CountryDefinition } from './types';
 
@@ -16,6 +17,7 @@ export const COUNTRIES: Record<CountryCode, CountryDefinition> = {
   ES: SPAIN,
   PT: PORTUGAL,
   AT: AUSTRIA,
+  CA: CANADA,
 };
 
 const CHAINS: ChainTemplate[] = [...SPAIN_CHAINS, ...PORTUGAL_CHAINS, ...AUSTRIA_CHAINS];

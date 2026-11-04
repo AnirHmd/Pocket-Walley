@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "CestApp",
-    "slug": "CestApp",
-    "version": "1.1.0",
+    "name": "Mes reçus",
+    "slug": "mes-recus-ca",
+    "version": "1.1.1",
     "orientation": "default",
     "icon": "./assets/images/cestapp-logo.png",
-    "scheme": "cestapp",
+    "scheme": "mesrecus",
     "userInterfaceStyle": "automatic",
     "locales": {
       "en": "./locales/en.json",
-      "es": "./locales/es.json"
+      "fr": "./locales/fr.json"
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.jbgsoft.CestApp",
+      "bundleIdentifier": "ca.mesrecus.app",
       "infoPlist": {
         "NSCameraUsageDescription": "CestApp needs access to your camera to capture receipt photos.",
         "NSPhotoLibraryUsageDescription": "CestApp needs access to your photos to select receipt images.",
@@ -36,8 +36,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO"],
-      "package": "com.jbgsoft.cestapp",
-      "versionCode": 2
+      "package": "ca.mesrecus.app",
+      "versionCode": 3,
+      "allowBackup": false
     },
     "web": {
       "output": "static",

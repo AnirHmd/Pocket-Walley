@@ -147,7 +147,8 @@
     "cropInstructions": "Dibuja un recuadro alrededor del ticket. Lo que quede fuera se ignora.",
     "cropHint": "¿Ha leído algo que no está en el ticket? Recorta la imagen para dejar solo el ticket.",
     "cropApplied": "Ticket releído desde la imagen recortada",
-    "cropRereadMessage": "El ticket se leerá de nuevo desde la imagen recortada y se sustituirán las correcciones que has hecho a mano."
+    "cropRereadMessage": "El ticket se leerá de nuevo desde la imagen recortada y se sustituirán las correcciones que has hecho a mano.",
+    "dateRequired": "Introduce la fecha de compra si falta o es ambigua."
   },
   "zones": {
     "draw": "Dibujar",
@@ -201,7 +202,18 @@
     "average": "Media",
     "receipts": "tickets",
     "receipt": "ticket",
-    "averagePerReceipt": "Media por ticket: {{amount}}"
+    "averagePerReceipt": "Media por ticket: {{amount}}",
+    "day": "Día",
+    "week": "Semana",
+    "month": "Mes",
+    "year": "Año",
+    "previousPeriod": "Período anterior",
+    "nextPeriod": "Período siguiente",
+    "choosePeriod": "Elegir fecha o período",
+    "currentPeriod": "Volver al período actual",
+    "more": "{{amount}} más que el período anterior",
+    "less": "{{amount}} menos que el período anterior",
+    "same": "El mismo importe que el período anterior"
   },
   "receipt": {
     "details": "Detalles del ticket",
@@ -247,7 +259,14 @@
     "price": "Precio",
     "quantity": "Cantidad",
     "category": "Categoría",
-    "uncategorized": "Sin categoría"
+    "uncategorized": "Sin categoría",
+    "newCategory": "Nombre de la nueva categoría",
+    "createCategory": "Crear y seleccionar",
+    "categorySaveFailed": "No se pudo guardar la categoría. Inténtalo de nuevo.",
+    "savedProducts": "Productos guardados",
+    "useProduct": "Usar {{name}}",
+    "lastUnitPrice": "Último precio unitario: {{price}}",
+    "savedProductsUnavailable": "Los productos guardados no están disponibles. Puedes introducir el artículo manualmente."
   },
   "categories": {
     "produce": "Frutas y verduras",

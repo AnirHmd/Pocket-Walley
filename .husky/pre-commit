@@ -1,1 +1,13 @@
-npx lint-staged
+# Use the installed tool directly, without requiring npm/npx on PATH.
+# Codex's bundled Node is also available on Windows development machines.
+if ! command -v node >/dev/null 2>&1; then
+  runtime_node="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin"
+  if [ -x "$runtime_node/node.exe" ]; then
+    export PATH="$runtime_node:$PATH"
+  else
+    echo "Node.js is required for pre-commit checks. Install Node.js and reopen your terminal." >&2
+    exit 1
+  fi
+fi
+
+node node_modules/lint-staged/bin/lint-staged.js

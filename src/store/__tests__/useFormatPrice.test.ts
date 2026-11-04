@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useFormatPrice, usePreferencesStore } from '../preferences';
 
 test('amounts follow a language switch', () => {
-  act(() => usePreferencesStore.getState().setLanguage('es'));
+  act(() => usePreferencesStore.getState().setLanguage('fr'));
   const { result } = renderHook(() => useFormatPrice());
   const before = result.current.formatPrice;
   expect(before(12.34, 'EUR')).toBe('12,34 €');

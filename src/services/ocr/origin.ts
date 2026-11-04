@@ -35,6 +35,7 @@ export function applyOrigin(
   fiscal?: FiscalReceipt | null
 ): ParsedReceipt {
   if (fiscal) return applyFiscal(result, fiscal);
+  if (result.countryCode === 'CA') return { ...result, currency: 'CAD' };
 
   const detection: CountryDetection =
     result.chainId && result.countryCode

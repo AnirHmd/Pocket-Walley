@@ -18,6 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { useFormatPrice } from '../../../store/preferences';
 import type { ReviewColors } from '../types';
+import { SavedProductSuggestions } from '../SavedProductSuggestions';
+import type { SavedProduct } from '../../../db/queries/items';
 
 interface ItemEditModalProps {
   visible: boolean;
@@ -33,6 +35,8 @@ interface ItemEditModalProps {
   onChangeQuantity: (value: string) => void;
   onSelectCategory: () => void;
   colors: ReviewColors;
+  currency?: string;
+  onSelectSavedProduct?: (product: SavedProduct) => void;
 }
 
 export function ItemEditModal({
@@ -49,6 +53,8 @@ export function ItemEditModal({
   onChangeQuantity,
   onSelectCategory,
   colors,
+  currency = 'CAD',
+  onSelectSavedProduct,
 }: ItemEditModalProps) {
   const { t } = useTranslation();
   const { formatAmountInput } = useFormatPrice();
@@ -89,7 +95,7 @@ export function ItemEditModal({
             confirmDisabled={!canSave}
           />
 
-          <ScrollView className="p-4">
+          <ScrollView className="p-4" keyboardShouldPersistTaps="handled">
             <Text
               className="text-sm mb-2"
               style={{ color: colors.textSecondary, fontFamily: 'Inter_500Medium' }}
@@ -105,6 +111,16 @@ export function ItemEditModal({
               style={inputStyle}
               autoFocus
             />
+
+            {onSelectSavedProduct && (
+              <SavedProductSuggestions
+                visible={visible}
+                name={name}
+                currency={currency}
+                onSelect={onSelectSavedProduct}
+                colors={colors}
+              />
+            )}
 
             <Text
               className="text-sm mb-2"

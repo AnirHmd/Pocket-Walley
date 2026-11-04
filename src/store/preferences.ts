@@ -1,7 +1,7 @@
 /**
  * User Preferences Store
  * Language, appearance and the home currency the dashboard leads with.
- * The parser hints (DMY dates, decimal comma) keep their Spanish defaults.
+ * The parser hints use Canadian defaults; ambiguous printed dates need confirmation.
  */
 
 import { useMemo } from 'react';
@@ -9,7 +9,6 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance } from 'react-native';
-import * as Localization from 'expo-localization';
 import {
   type Currency,
   getCurrency,
@@ -17,11 +16,7 @@ import {
   formatPrice as formatPriceUtil,
   formatAmountInput as formatAmountInputUtil,
 } from '../config/currency';
-import {
-  changeLanguage as i18nChangeLanguage,
-  SUPPORTED_LANGUAGES,
-  SupportedLanguage,
-} from '../i18n';
+import { changeLanguage as i18nChangeLanguage, SupportedLanguage } from '../i18n';
 
 export type ColorScheme = 'light' | 'dark';
 export type DateFormat = 'DMY' | 'MDY' | 'YMD';
@@ -30,7 +25,7 @@ export type DecimalSeparator = '.' | ',';
 interface PreferencesState {
   language: SupportedLanguage;
   colorScheme: ColorScheme;
-  /** The device region's currency, or EUR; never persisted, so it follows the device. */
+  /** Canadian dollar for this local adaptation. */
   homeCurrency: Currency;
   dateFormat: DateFormat;
   decimalSeparator: DecimalSeparator;
@@ -50,20 +45,19 @@ interface PreferencesState {
 }
 
 /**
- * Spanish defaults
+ * Canadian defaults
  */
-const SPAIN_DEFAULTS = {
-  dateFormat: 'DMY' as DateFormat,
-  decimalSeparator: ',' as DecimalSeparator,
+const CANADA_DEFAULTS = {
+  dateFormat: 'YMD' as DateFormat,
+  decimalSeparator: '.' as DecimalSeparator,
 };
 
 function deviceHomeCurrency(): Currency {
-  return getCurrency(Localization.getLocales()[0]?.currencyCode);
+  return getCurrency('CAD');
 }
 
 /**
- * Detect initial preferences from device locale
- * Simplified: Uses Spanish defaults with language detection
+ * Initial preferences for the French Canadian adaptation
  */
 function getInitialPreferences(): {
   language: SupportedLanguage;
@@ -71,13 +65,7 @@ function getInitialPreferences(): {
   dateFormat: DateFormat;
   decimalSeparator: DecimalSeparator;
 } {
-  const locale = Localization.getLocales()[0];
-  const languageCode = locale?.languageCode?.toLowerCase() || 'es';
-
-  const supportedLangs = SUPPORTED_LANGUAGES.map((l) => l.code);
-  const language: SupportedLanguage = supportedLangs.includes(languageCode as SupportedLanguage)
-    ? (languageCode as SupportedLanguage)
-    : 'es';
+  const language: SupportedLanguage = 'fr';
 
   const raw = Appearance.getColorScheme();
   const colorScheme: ColorScheme = raw === 'dark' ? 'dark' : 'light';
@@ -85,8 +73,8 @@ function getInitialPreferences(): {
   return {
     language,
     colorScheme,
-    dateFormat: SPAIN_DEFAULTS.dateFormat,
-    decimalSeparator: SPAIN_DEFAULTS.decimalSeparator,
+    dateFormat: CANADA_DEFAULTS.dateFormat,
+    decimalSeparator: CANADA_DEFAULTS.decimalSeparator,
   };
 }
 
@@ -101,7 +89,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       dateFormat: initialPrefs.dateFormat,
       decimalSeparator: initialPrefs.decimalSeparator,
       hasCompletedOnboarding: false,
-      llmRefinementEnabled: true,
+      llmRefinementEnabled: false,
 
       setLanguage: (lang: SupportedLanguage) => {
         i18nChangeLanguage(lang);
@@ -147,6 +135,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
+          state.language = state.language === 'en' ? 'en' : 'fr';
           state.homeCurrency = deviceHomeCurrency();
           i18nChangeLanguage(state.language);
         }

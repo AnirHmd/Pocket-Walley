@@ -40,7 +40,7 @@ import { parseWithTemplate, shouldUseTemplate } from '@/src/services/ocr/templat
 import type { OcrBlock } from '@/src/services/ocr';
 import { useFormatPrice, usePreferencesStore } from '@/src/store/preferences';
 import { parseAmountInput } from '@/src/config/currency';
-import { formatLocalizedDate } from '@/src/utils/dateTime';
+import { formatLocalizedDate, buildValidatedDateTime } from '@/src/utils/dateTime';
 import { categoryLabel } from '@/src/utils/categoryLabel';
 import { useAppColors } from '@/src/hooks/useAppColors';
 import { ICON_HIT_SLOP, MIN_TARGET } from '@/src/theme/a11y';
@@ -56,7 +56,7 @@ import {
 } from '@/src/db/queries/stores';
 import { createReceiptWithItems, findDuplicateReceipt } from '@/src/db/queries/receipts';
 import type { Receipt, NewReceipt } from '@/src/db/schema';
-import { toNewItems } from '@/src/db/queries/items';
+import { toNewItems, type SavedProduct } from '@/src/db/queries/items';
 import { getCategories } from '@/src/db/queries/categories';
 import { getTemplateByStoreId, deleteTemplate } from '@/src/db/queries/storeParsingTemplates';
 import { getCategoryForItem, recordUserCorrection } from '@/src/db/queries/categorization';
@@ -467,7 +467,9 @@ export default function ScanReviewScreen() {
   const [editItemPrice, setEditItemPrice] = useState('');
   const [editItemQuantity, setEditItemQuantity] = useState('1');
   const [editItemCategoryId, setEditItemCategoryId] = useState<number | null>(null);
+  const [editItemUnit, setEditItemUnit] = useState<ParsedItem['unit']>(null);
   const [editTotal, setEditTotal] = useState('');
+  const [editTax, setEditTax] = useState('');
   const [editCurrency, setEditCurrency] = useState(homeCurrency.code);
 
   const itemsSum = useMemo(() => {
@@ -476,7 +478,9 @@ export default function ScanReviewScreen() {
   }, [parsedData]);
 
   const currentTotal = parsedData?.total || 0;
-  const totalsDiffer = Math.abs(itemsSum - currentTotal) > 0.01;
+  const expectedTotal = itemsSum + (parsedData?.countryCode === 'CA' ? (parsedData.tax ?? 0) : 0);
+  const totalsDiffer =
+    Math.abs(Math.round(expectedTotal * 100) - Math.round(currentTotal * 100)) > 1;
   const canSave =
     !!parsedData && parsedData.items.length > 0 && (parsedData.total ?? 0) > 0 && !totalsDiffer;
 
@@ -525,6 +529,11 @@ export default function ScanReviewScreen() {
 
   const handleSave = async () => {
     if (!parsedData) return;
+    if (!parsedData.date || Number.isNaN(parsedData.date.getTime())) {
+      showErrorToast(t('common.error'), t('scan.dateRequired'));
+      openDateEdit();
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -538,7 +547,7 @@ export default function ScanReviewScreen() {
         dateTime: receiptDateTime,
         totalAmount: Math.round((parsedData.total || 0) * 100),
         subtotal: parsedData.subtotal ? Math.round(parsedData.subtotal * 100) : null,
-        taxAmount: parsedData.tax ? Math.round(parsedData.tax * 100) : null,
+        taxAmount: parsedData.tax !== null ? Math.round(parsedData.tax * 100) : null,
         discountAmount: parsedData.discount ? Math.round(parsedData.discount * 100) : null,
         paymentMethod: parsedData.paymentMethod,
         imagePath: uri || null,
@@ -557,7 +566,7 @@ export default function ScanReviewScreen() {
           if (manualCategoryId) {
             categoryId = manualCategoryId;
             confidence = 100;
-            await recordUserCorrection(item.name, categoryId, storeId);
+            await recordUserCorrection(item.name, categoryId);
           } else {
             const category = await getCategoryForItem(item.name, storeId);
             categoryId = category.categoryId;
@@ -619,10 +628,16 @@ export default function ScanReviewScreen() {
 
   const saveDateEdit = () => {
     if (!parsedData) return;
-    const day = parseInt(editDay) || 1;
-    const month = parseInt(editMonth) || 1;
-    const year = parseInt(editYear) || new Date().getFullYear();
-    const newDate = new Date(year, month - 1, day);
+    const newDate = buildValidatedDateTime(
+      Number(editDay),
+      Number(editMonth),
+      Number(editYear),
+      editTime || null
+    );
+    if (!newDate) {
+      showErrorToast(t('common.error'), t('errors.invalidDate'));
+      return;
+    }
 
     updateParsedData({
       ...parsedData,
@@ -634,6 +649,7 @@ export default function ScanReviewScreen() {
   };
 
   const openTotalEdit = () => {
+    setEditTax(formatAmountInput(parsedData?.tax ?? 0, 2));
     setEditTotal(formatAmountInput(parsedData?.total || 0, 2));
     setEditCurrency(parsedData?.currency ?? homeCurrency.code);
     setShowTotalModal(true);
@@ -642,10 +658,13 @@ export default function ScanReviewScreen() {
   const saveTotalEdit = () => {
     if (!parsedData) return;
     const newTotal = parseAmountInput(editTotal) ?? 0;
+    const tax = parseAmountInput(editTax);
+    if (parsedData.countryCode === 'CA' && (tax === null || tax < 0)) return;
     updateParsedData({
       ...parsedData,
       total: newTotal,
       currency: editCurrency,
+      ...(parsedData.countryCode === 'CA' ? { tax, taxLines: undefined } : {}),
     });
     markEdited();
     setShowTotalModal(false);
@@ -655,7 +674,7 @@ export default function ScanReviewScreen() {
     if (!parsedData) return;
     updateParsedData({
       ...parsedData,
-      total: itemsSum,
+      total: expectedTotal,
     });
     markEdited();
   };
@@ -667,12 +686,14 @@ export default function ScanReviewScreen() {
       setEditItemName(item.name);
       setEditItemPrice(formatAmountInput(item.totalPrice, 2));
       setEditItemQuantity(formatAmountInput(item.quantity));
+      setEditItemUnit(item.unit);
       setEditItemCategoryId((item as ParsedItem & { categoryId?: number }).categoryId || null);
     } else {
       setEditingItemIndex(null);
       setEditItemName('');
       setEditItemPrice('');
       setEditItemQuantity('1');
+      setEditItemUnit(null);
       setEditItemCategoryId(null);
     }
     setShowItemModal(true);
@@ -690,7 +711,7 @@ export default function ScanReviewScreen() {
       quantity,
       unitPrice,
       totalPrice: price,
-      unit: null,
+      unit: editItemUnit,
       confidence: 100,
       categoryId: editItemCategoryId || undefined,
     };
@@ -714,6 +735,14 @@ export default function ScanReviewScreen() {
 
   const openCategorySelect = () => {
     setShowCategoryModal(true);
+  };
+
+  const selectSavedProduct = (product: SavedProduct) => {
+    setEditItemName(product.name);
+    setEditItemPrice(formatAmountInput(product.unitPrice, 2));
+    setEditItemQuantity('1');
+    setEditItemUnit(product.unit);
+    setEditItemCategoryId(product.categoryId);
   };
 
   const handleEditZones = () => {
@@ -1046,7 +1075,17 @@ export default function ScanReviewScreen() {
                       amount={`-${formatPrice(parsedData.discount, parsedData.currency)}`}
                     />
                   )}
-                  {parsedData.tax !== null && (
+                  {parsedData.taxLines?.map((entry, index) => (
+                    <TicketLine
+                      key={`${entry.label}-${index}`}
+                      variant="subtotal"
+                      label={entry.label}
+                      amount={formatPrice(entry.amount, parsedData.currency)}
+                      onPress={openTotalEdit}
+                      adornment={pencil}
+                    />
+                  ))}
+                  {parsedData.tax !== null && !parsedData.taxLines?.length && (
                     <TicketLine
                       variant="subtotal"
                       label={t('receipt.tax')}
@@ -1173,6 +1212,8 @@ export default function ScanReviewScreen() {
         onSave={saveItemEdit}
         isEditing={editingItemIndex !== null}
         name={editItemName}
+        currency={parsedData?.currency ?? homeCurrency.code}
+        onSelectSavedProduct={selectSavedProduct}
         price={editItemPrice}
         quantity={editItemQuantity}
         categoryLabel={editItemCategoryId ? getCategoryName(editItemCategoryId) : null}
@@ -1188,6 +1229,13 @@ export default function ScanReviewScreen() {
         onClose={() => setShowCategoryModal(false)}
         onSelect={selectCategory}
         categories={categoriesList}
+        onCreated={(category) =>
+          setCategoriesList((current) =>
+            current.some((existing) => existing.id === category.id)
+              ? current
+              : [...current, category]
+          )
+        }
         selectedCategoryId={editItemCategoryId}
         colors={colors}
       />
@@ -1197,6 +1245,8 @@ export default function ScanReviewScreen() {
         onClose={() => setShowTotalModal(false)}
         onSave={saveTotalEdit}
         value={editTotal}
+        taxValue={editTax}
+        onTaxChange={parsedData?.countryCode === 'CA' ? setEditTax : undefined}
         onChangeText={setEditTotal}
         itemsSumLabel={formatPrice(itemsSum, parsedData?.currency)}
         currency={editCurrency}

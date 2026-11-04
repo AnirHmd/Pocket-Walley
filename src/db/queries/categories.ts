@@ -24,6 +24,29 @@ export async function createCategory(data: NewCategory) {
   return result[0];
 }
 
+export async function findOrCreateCategory(name: string) {
+  const cleaned = name.trim().replace(/\s+/g, ' ');
+  if (!cleaned || cleaned.length > 80) throw new Error('Invalid category name');
+  const normalize = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  const existing = (await getCategories()).find(
+    (category) => normalize(category.name) === normalize(cleaned)
+  );
+  return (
+    existing ??
+    createCategory({
+      name: cleaned,
+      icon: 'pricetag-outline',
+      color: '#93BD57',
+      keywords: [],
+      isDefault: false,
+    })
+  );
+}
+
 export async function updateCategory(id: number, data: Partial<NewCategory>) {
   const result = await db.update(categories).set(data).where(eq(categories.id, id)).returning();
   return result[0];

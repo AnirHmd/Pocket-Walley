@@ -147,7 +147,8 @@
     "cropInstructions": "Drag a box around the receipt. Anything outside it is ignored.",
     "cropHint": "Read something that isn't on the receipt? Crop the image to just the receipt.",
     "cropApplied": "Ticket read again from the cropped image",
-    "cropRereadMessage": "The ticket will be read again from the cropped image, and the corrections you made by hand will be replaced."
+    "cropRereadMessage": "The ticket will be read again from the cropped image, and the corrections you made by hand will be replaced.",
+    "dateRequired": "Enter the printed date, or confirm the purchase date if it is missing or ambiguous."
   },
   "zones": {
     "draw": "Draw",
@@ -201,7 +202,18 @@
     "average": "Average",
     "receipts": "receipts",
     "receipt": "receipt",
-    "averagePerReceipt": "Average per receipt: {{amount}}"
+    "averagePerReceipt": "Average per receipt: {{amount}}",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "previousPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "choosePeriod": "Choose a date or period",
+    "currentPeriod": "Return to the current period",
+    "more": "{{amount}} more than the previous period",
+    "less": "{{amount}} less than the previous period",
+    "same": "Same amount as the previous period"
   },
   "receipt": {
     "details": "Receipt details",
@@ -247,7 +259,14 @@
     "price": "Price",
     "quantity": "Quantity",
     "category": "Category",
-    "uncategorized": "Uncategorized"
+    "uncategorized": "Uncategorized",
+    "newCategory": "New category name",
+    "createCategory": "Create and select",
+    "categorySaveFailed": "Could not save this category. Try again.",
+    "savedProducts": "Saved products",
+    "useProduct": "Use {{name}}",
+    "lastUnitPrice": "Last unit price: {{price}}",
+    "savedProductsUnavailable": "Saved products are unavailable. You can enter this item manually."
   },
   "categories": {
     "produce": "Produce",

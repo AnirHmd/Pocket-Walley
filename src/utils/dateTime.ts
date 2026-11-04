@@ -34,11 +34,11 @@ export function buildValidatedDateTime(
  * Spanish app on an English phone renders English weekdays and months next to
  * Spanish UI chrome.
  */
-function localeFor(language: 'en' | 'es'): string {
-  return language === 'es' ? 'es-ES' : 'en-GB';
+function localeFor(language: 'en' | 'es' | 'fr'): string {
+  return language === 'fr' ? 'fr-CA' : language === 'es' ? 'es-ES' : 'en-CA';
 }
 
-export function formatLocalizedDate(date: Date, language: 'en' | 'es'): string {
+export function formatLocalizedDate(date: Date, language: 'en' | 'es' | 'fr'): string {
   return date.toLocaleDateString(localeFor(language), {
     weekday: 'long',
     year: 'numeric',
@@ -47,12 +47,12 @@ export function formatLocalizedDate(date: Date, language: 'en' | 'es'): string {
   });
 }
 
-export function formatLocalizedTime(date: Date, language: 'en' | 'es'): string {
+export function formatLocalizedTime(date: Date, language: 'en' | 'es' | 'fr'): string {
   return date.toLocaleTimeString(localeFor(language), { hour: '2-digit', minute: '2-digit' });
 }
 
 /** `Mon, 24 Aug` / `lun, 24 ago` — receipt cards and list rows. */
-export function formatShortDate(date: Date, language: 'en' | 'es'): string {
+export function formatShortDate(date: Date, language: 'en' | 'es' | 'fr'): string {
   return date.toLocaleDateString(localeFor(language), {
     weekday: 'short',
     month: 'short',
@@ -61,17 +61,17 @@ export function formatShortDate(date: Date, language: 'en' | 'es'): string {
 }
 
 /** `Octubre de 2026` / `October 2026` — screen titles and month headers. */
-export function formatMonthYear(date: Date, language: 'en' | 'es'): string {
+export function formatMonthYear(date: Date, language: 'en' | 'es' | 'fr'): string {
   const label = date.toLocaleDateString(localeFor(language), { month: 'long', year: 'numeric' });
   return label.charAt(0).toLocaleUpperCase(localeFor(language)) + label.slice(1);
 }
 
 /** `septiembre` / `September` — a month named mid-sentence. */
-export function formatMonthName(date: Date, language: 'en' | 'es'): string {
+export function formatMonthName(date: Date, language: 'en' | 'es' | 'fr'): string {
   return date.toLocaleDateString(localeFor(language), { month: 'long' });
 }
 
 /** `Mon 24` / `lun 24` — chart axis ticks, where the month is already implied. */
-export function formatDayLabel(date: Date, language: 'en' | 'es'): string {
+export function formatDayLabel(date: Date, language: 'en' | 'es' | 'fr'): string {
   return date.toLocaleDateString(localeFor(language), { weekday: 'short', day: 'numeric' });
 }

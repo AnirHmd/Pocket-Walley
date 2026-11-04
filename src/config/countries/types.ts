@@ -1,4 +1,4 @@
-export type CountryCode = 'ES' | 'PT' | 'AT';
+export type CountryCode = 'ES' | 'PT' | 'AT' | 'CA';
 
 export interface RegionalKeywords {
   total: string[];

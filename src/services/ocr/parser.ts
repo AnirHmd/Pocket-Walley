@@ -7,6 +7,7 @@
 import type { CountryCode } from '../../config/countries/types';
 import { type RegionalPreset, detectRegionFromText } from '../../config/regionalPresets';
 import { createScopedLogger } from '../../utils/debug';
+import { isCanadianReceipt, parseCanadianReceipt } from './canadianReceipt';
 import { detectChainFromLines } from './chainDetector';
 import { parseWithChainTemplate, shouldUseChainParsing } from './chainParser';
 import { parsePrice as parsePriceBase, parseTime } from './parseUtils';
@@ -31,6 +32,7 @@ export interface ParsedReceipt {
   items: ParsedItem[];
   subtotal: number | null;
   tax: number | null;
+  taxLines?: { label: string; amount: number }[];
   discount: number | null;
   total: number | null;
   paymentMethod: 'cash' | 'card' | 'digital' | null;
@@ -1210,6 +1212,7 @@ function extractTotalsWithPreset(
  * Accepts optional user preferences as hints for ambiguous cases
  */
 export function parseReceipt(lines: string[], options?: ParserOptions): ParsedReceipt {
+  if (isCanadianReceipt(lines.join('\n'))) return parseCanadianReceipt(lines);
   const processedLines = preprocessText(lines);
   const rawText = processedLines.join('\n');
 

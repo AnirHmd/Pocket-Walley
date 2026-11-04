@@ -23,7 +23,7 @@
     "shots:panorama": "node scripts/store-screenshots/panorama.mjs",
     "shots:all": "npm run shots:fixture && npm run shots:capture && npm run shots:compose && npm run shots:panorama",
     "prepare": "husky",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package --error-on-fail"
   },
   "dependencies": {
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",

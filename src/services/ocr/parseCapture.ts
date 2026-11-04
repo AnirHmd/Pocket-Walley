@@ -110,7 +110,9 @@ export function parseCapture(input: CaptureParseInput): ParsedReceipt | null {
   }
 
   if (detectedTotal !== null) {
-    result = { ...result, total: resolveTotal(result, detectedTotal) };
+    if (result.countryCode !== 'CA' || result.total === null) {
+      result = { ...result, total: resolveTotal(result, detectedTotal) };
+    }
   }
 
   return applyOrigin(result, rawText, fiscal);

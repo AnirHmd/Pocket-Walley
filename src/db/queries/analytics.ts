@@ -7,15 +7,20 @@ import { sql, eq, gte, lte, and, desc } from 'drizzle-orm';
 import type { CurrencyTotal } from '@/src/utils/currencyTotals';
 import { getComparableRange, type ComparablePeriod, type DateRange } from '@/src/utils/periods';
 import { spendingBucket } from './spendingBucket';
+import { previousSelectedRange } from '../../utils/analyticsPeriod';
 
-export type TimePeriod = 'week' | 'month' | 'year' | 'all';
+export type TimePeriod = 'day' | 'week' | 'month' | 'year' | 'all';
 
-export function getDateRange(period: TimePeriod): DateRange {
+export function getDateRange(period: TimePeriod, selectedRange?: DateRange): DateRange {
+  if (selectedRange) return selectedRange;
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
   let start: Date;
 
   switch (period) {
+    case 'day':
+      start = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      break;
     case 'week':
       start = new Date(end);
       start.setDate(start.getDate() - 6);
@@ -37,8 +42,11 @@ export function getDateRange(period: TimePeriod): DateRange {
 }
 
 /** Spending in the period, one total per currency, never added across them. */
-export async function getTotalsByCurrency(period: TimePeriod): Promise<CurrencyTotal[]> {
-  const { start, end } = getDateRange(period);
+export async function getTotalsByCurrency(
+  period: TimePeriod,
+  range?: DateRange
+): Promise<CurrencyTotal[]> {
+  const { start, end } = getDateRange(period, range);
 
   const result = await db
     .select({
@@ -77,9 +85,12 @@ export async function getTotalSpendingBetween(
 /** Spending so far this period in one currency, and over the matching stretch of the previous one. */
 export async function getPeriodComparison(
   period: ComparablePeriod,
-  currency: string
+  currency: string,
+  range?: DateRange
 ): Promise<{ current: number; previous: number }> {
-  const { current, previous } = getComparableRange(period);
+  const { current, previous } = range
+    ? { current: range, previous: previousSelectedRange(period, range) }
+    : getComparableRange(period);
   const [currentTotal, previousTotal] = await Promise.all([
     getTotalSpendingBetween(current, currency),
     getTotalSpendingBetween(previous, currency),
@@ -87,8 +98,8 @@ export async function getPeriodComparison(
   return { current: currentTotal, previous: previousTotal };
 }
 
-function inPeriodAndCurrency(period: TimePeriod, currency: string) {
-  const { start, end } = getDateRange(period);
+function inPeriodAndCurrency(period: TimePeriod, currency: string, range?: DateRange) {
+  const { start, end } = getDateRange(period, range);
   return and(
     gte(receipts.dateTime, start),
     lte(receipts.dateTime, end),
@@ -98,7 +109,8 @@ function inPeriodAndCurrency(period: TimePeriod, currency: string) {
 
 export async function getSpendingByDay(
   period: TimePeriod,
-  currency: string
+  currency: string,
+  range?: DateRange
 ): Promise<{ date: string; amount: number }[]> {
   const bucketExpr = spendingBucket(period);
 
@@ -108,7 +120,7 @@ export async function getSpendingByDay(
       amount: sql<number>`COALESCE(SUM(${receipts.totalAmount}), 0)`.as('amount'),
     })
     .from(receipts)
-    .where(inPeriodAndCurrency(period, currency))
+    .where(inPeriodAndCurrency(period, currency, range))
     .groupBy(bucketExpr)
     .orderBy(bucketExpr);
 
@@ -120,7 +132,8 @@ export async function getSpendingByDay(
 
 export async function getSpendingByCategory(
   period: TimePeriod,
-  currency: string
+  currency: string,
+  range?: DateRange
 ): Promise<
   {
     categoryId: number;
@@ -142,7 +155,7 @@ export async function getSpendingByCategory(
     .from(items)
     .innerJoin(receipts, eq(items.receiptId, receipts.id))
     .leftJoin(categories, eq(items.categoryId, categories.id))
-    .where(inPeriodAndCurrency(period, currency))
+    .where(inPeriodAndCurrency(period, currency, range))
     .groupBy(categories.id, categories.name, categories.icon, categories.color)
     .orderBy(desc(sql`amount`));
 
@@ -160,7 +173,8 @@ export async function getSpendingByCategory(
 
 export async function getSpendingByStore(
   period: TimePeriod,
-  currency: string
+  currency: string,
+  range?: DateRange
 ): Promise<
   {
     storeId: number;
@@ -179,7 +193,7 @@ export async function getSpendingByStore(
     })
     .from(receipts)
     .leftJoin(stores, eq(receipts.storeId, stores.id))
-    .where(inPeriodAndCurrency(period, currency))
+    .where(inPeriodAndCurrency(period, currency, range))
     .groupBy(stores.id, stores.name)
     .orderBy(desc(sql`amount`));
 
@@ -194,39 +208,53 @@ export async function getSpendingByStore(
   }));
 }
 
-export async function getReceiptCount(period: TimePeriod): Promise<number> {
-  const { start, end } = getDateRange(period);
+export async function getReceiptCount(
+  period: TimePeriod,
+  currency?: string,
+  range?: DateRange
+): Promise<number> {
+  const { start, end } = getDateRange(period, range);
 
   const result = await db
     .select({
       count: sql<number>`COUNT(*)`.as('count'),
     })
     .from(receipts)
-    .where(and(gte(receipts.dateTime, start), lte(receipts.dateTime, end)));
+    .where(
+      and(
+        gte(receipts.dateTime, start),
+        lte(receipts.dateTime, end),
+        currency ? eq(receipts.currency, currency) : undefined
+      )
+    );
 
   return result[0]?.count || 0;
 }
 
-export async function getAverageSpending(period: TimePeriod, currency: string): Promise<number> {
+export async function getAverageSpending(
+  period: TimePeriod,
+  currency: string,
+  range?: DateRange
+): Promise<number> {
   const result = await db
     .select({
       average: sql<number>`COALESCE(AVG(${receipts.totalAmount}), 0)`.as('average'),
     })
     .from(receipts)
-    .where(inPeriodAndCurrency(period, currency));
+    .where(inPeriodAndCurrency(period, currency, range));
 
   return (result[0]?.average || 0) / 100;
 }
 
-export async function getAnalyticsSummary(period: TimePeriod, currency: string) {
+export async function getAnalyticsSummary(period: TimePeriod, currency: string, range?: DateRange) {
   const [totals, average, receiptCount, spendingByDay, spendingByCategory, spendingByStore] =
     await Promise.all([
-      getTotalsByCurrency(period),
-      getAverageSpending(period, currency),
-      getReceiptCount(period),
-      getSpendingByDay(period, currency),
-      getSpendingByCategory(period, currency),
-      getSpendingByStore(period, currency),
+      getTotalsByCurrency(period, range),
+      getAverageSpending(period, currency, range),
+      getReceiptCount(period, currency, range),
+      getSpendingByDay(period, currency, range),
+      getSpendingByCategory(period, currency, range),
+      getSpendingByStore(period, currency, range),
     ]);
 
   return {

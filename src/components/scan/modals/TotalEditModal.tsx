@@ -22,6 +22,8 @@ interface TotalEditModalProps {
   currency: string;
   onCurrencyChange: (code: string) => void;
   colors: ReviewColors;
+  taxValue?: string;
+  onTaxChange?: (value: string) => void;
 }
 
 export function TotalEditModal({
@@ -34,6 +36,8 @@ export function TotalEditModal({
   currency,
   onCurrencyChange,
   colors,
+  taxValue,
+  onTaxChange,
 }: TotalEditModalProps) {
   const { t } = useTranslation();
   const { formatAmountInput } = useFormatPrice();
@@ -87,6 +91,25 @@ export function TotalEditModal({
               keyboardType="decimal-pad"
               autoFocus
             />
+            {onTaxChange && (
+              <View className="mt-4">
+                <Text style={{ color: colors.textSecondary, fontFamily: 'Inter_500Medium' }}>
+                  {t('receipt.tax')}
+                </Text>
+                <TextInput
+                  accessibilityLabel={t('receipt.tax')}
+                  value={taxValue}
+                  onChangeText={onTaxChange}
+                  keyboardType="decimal-pad"
+                  className="px-4 py-3 rounded-xl text-base"
+                  style={{
+                    backgroundColor: colors.surface,
+                    color: colors.text,
+                    fontFamily: 'Inter_400Regular',
+                  }}
+                />
+              </View>
+            )}
 
             <Text
               className="text-sm mt-4 mb-2"

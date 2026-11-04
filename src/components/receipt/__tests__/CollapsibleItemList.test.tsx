@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { CollapsibleItemList, COLLAPSE_THRESHOLD } from '../CollapsibleItemList';
 import type { Item } from '../../../db/schema/items';
+import { changeLanguage } from '../../../i18n';
+
+beforeEach(() => {
+  changeLanguage('en');
+});
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 

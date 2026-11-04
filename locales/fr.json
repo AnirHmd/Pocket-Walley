@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Autoriser la caméra pour photographier vos reçus",
+    "NSPhotoLibraryUsageDescription": "Autoriser les photos pour importer vos reçus"
+  }
+}

@@ -51,7 +51,11 @@ export function ReadingModal({
   const [showText, setShowText] = useState(false);
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
 
-  const language = i18n.language.startsWith('es') ? 'es' : 'en';
+  const language = i18n.language.startsWith('fr')
+    ? 'fr'
+    : i18n.language.startsWith('es')
+      ? 'es'
+      : 'en';
   const aspectRatio =
     dimensions.width > 0 && dimensions.height > 0 ? dimensions.width / dimensions.height : 1.5;
   const preview = viewport

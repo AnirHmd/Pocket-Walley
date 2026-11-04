@@ -4,6 +4,10 @@
 
 <h1 align="center">CestApp</h1>
 
+Adaptation locale Android en français canadien : **Mes reçus**. Voir
+[le plan d’adaptation et le démarrage Windows](ADAPTATION_CA.md).
+La documentation ci-dessous décrit le projet d’origine.
+
 <p align="center">
   <strong>Supermarket receipt scanner that respects your privacy.</strong>
 </p>

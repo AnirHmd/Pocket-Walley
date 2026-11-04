@@ -1,15 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  ActivityIndicator,
-  TextInput,
-  Modal,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, TextInput } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -25,8 +15,11 @@ import {
 } from '../../src/db/queries/items';
 import { getCategories } from '../../src/db/queries/categories';
 import { findOrCreateStore } from '../../src/db/queries/stores';
-import { recordUserCorrection } from '../../src/db/queries/categorization';
+import { recordUserCorrection, normalizeItemName } from '../../src/db/queries/categorization';
 import { DateEditModal } from '../../src/components/scan/modals/DateEditModal';
+import { ItemEditModal } from '../../src/components/scan/modals/ItemEditModal';
+import { CategoryPickerModal } from '../../src/components/scan/modals/CategoryPickerModal';
+import { editedReceiptAmounts } from '../../src/utils/receiptEdit';
 import {
   buildValidatedDateTime,
   formatLocalizedDate,
@@ -36,12 +29,10 @@ import { deleteReceiptFile } from '../../src/services/storage';
 import { ReceiptSummary } from '../../src/components/receipt/ReceiptSummary';
 import { Ticket } from '../../src/components/receipt/Ticket';
 import { TicketLine, TicketRule } from '../../src/components/receipt/TicketLine';
-import { Chip } from '../../src/components/ui/Chip';
 import { ListGroup, ListRow } from '../../src/components/ui/ListGroup';
 import { SectionHeader } from '../../src/components/ui/SectionHeader';
 import { CollapsibleItemList } from '../../src/components/receipt/CollapsibleItemList';
 import { ConfirmationModal } from '../../src/components/ui/ConfirmationModal';
-import { ModalHeader } from '../../src/components/ui/ModalHeader';
 import { ReadingColumn } from '../../src/components/ui/ReadingColumn';
 import { Button } from '../../src/components/ui/Button';
 import { useAppColors } from '../../src/hooks/useAppColors';
@@ -71,6 +62,7 @@ type EditableItem = {
   price: number;
   quantity: number;
   categoryId: number | null;
+  unit: string | null;
 };
 
 export default function ReceiptDetailScreen() {
@@ -93,6 +85,8 @@ export default function ReceiptDetailScreen() {
   const [isEditing, setIsEditing] = useState(false);
   const [showPhoto, setShowPhoto] = useState(false);
   const [editedStoreName, setEditedStoreName] = useState('');
+  const [editedNotes, setEditedNotes] = useState('');
+  const [focusNotes, setFocusNotes] = useState(false);
   const [editedItems, setEditedItems] = useState<EditableItem[]>([]);
 
   const dateFormat = usePreferencesStore((state) => state.dateFormat);
@@ -104,6 +98,7 @@ export default function ReceiptDetailScreen() {
   const [editTime, setEditTime] = useState('');
 
   const [showItemModal, setShowItemModal] = useState(false);
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [editingItem, setEditingItem] = useState<EditableItem | null>(null);
   const [editingItemPrice, setEditingItemPrice] = useState('');
   const [editingItemQuantity, setEditingItemQuantity] = useState('1');
@@ -155,6 +150,8 @@ export default function ReceiptDetailScreen() {
     );
 
     setEditedStoreName(store?.name || '');
+    setEditedNotes(receipt.notes ?? '');
+    setFocusNotes(false);
     setEditedItems(
       items.map(({ item }) => ({
         id: item.id,
@@ -162,6 +159,7 @@ export default function ReceiptDetailScreen() {
         price: item.price,
         quantity: item.quantity || 1,
         categoryId: item.categoryId,
+        unit: item.unit,
       }))
     );
     setIsEditing(true);
@@ -198,16 +196,24 @@ export default function ReceiptDetailScreen() {
         showErrorToast(t('common.error'), t('errors.invalidDate'));
         return;
       }
+      const originalDateTime = new Date(receipt.dateTime);
+      if (
+        Math.floor(newDateTime.getTime() / 60000) === Math.floor(originalDateTime.getTime() / 60000)
+      ) {
+        newDateTime.setSeconds(originalDateTime.getSeconds(), originalDateTime.getMilliseconds());
+      }
 
       const itemsTotal = Math.round(editedItems.reduce((sum, item) => sum + item.price, 0));
 
       await updateReceipt(receiptId, {
         storeId: newStoreId,
         dateTime: newDateTime,
-        totalAmount: itemsTotal,
-        subtotal: itemsTotal,
-        taxAmount: null,
-        discountAmount: null,
+        notes: editedNotes.trim() || null,
+        ...editedReceiptAmounts(
+          receipt,
+          items.reduce((sum, { item }) => sum + item.price, 0),
+          itemsTotal
+        ),
       });
 
       const existingItemIds = new Set(items.map(({ item }) => item.id));
@@ -223,10 +229,22 @@ export default function ReceiptDetailScreen() {
       for (const editedItem of editedItems) {
         if (editedItem.id && existingItemIds.has(editedItem.id)) {
           const original = originalById.get(editedItem.id);
+          if (
+            original &&
+            original.name === editedItem.name &&
+            original.price === editedItem.price &&
+            (original.quantity || 1) === editedItem.quantity &&
+            original.categoryId === editedItem.categoryId &&
+            original.unit === editedItem.unit
+          )
+            continue;
           await updateItem(editedItem.id, {
             name: editedItem.name,
+            normalizedName: normalizeItemName(editedItem.name),
             price: editedItem.price,
             quantity: editedItem.quantity,
+            unitPrice: Math.round(editedItem.price / editedItem.quantity),
+            unit: editedItem.unit,
             categoryId: editedItem.categoryId,
           });
           if (
@@ -234,20 +252,21 @@ export default function ReceiptDetailScreen() {
             editedItem.categoryId != null &&
             original.categoryId !== editedItem.categoryId
           ) {
-            await recordUserCorrection(
-              editedItem.name,
-              editedItem.categoryId,
-              newStoreId ?? undefined
-            );
+            await recordUserCorrection(editedItem.name, editedItem.categoryId);
           }
         } else {
           await createItem({
             receiptId,
             name: editedItem.name,
+            normalizedName: normalizeItemName(editedItem.name),
             price: editedItem.price,
             quantity: editedItem.quantity,
+            unitPrice: Math.round(editedItem.price / editedItem.quantity),
+            unit: editedItem.unit,
             categoryId: editedItem.categoryId,
           });
+          if (editedItem.categoryId !== null)
+            await recordUserCorrection(editedItem.name, editedItem.categoryId);
         }
       }
 
@@ -264,6 +283,7 @@ export default function ReceiptDetailScreen() {
     receipt,
     id,
     editedStoreName,
+    editedNotes,
     store,
     editedItems,
     items,
@@ -318,6 +338,7 @@ export default function ReceiptDetailScreen() {
           price: 0,
           quantity: 1,
           categoryId: null,
+          unit: 'each',
         });
         setEditingItemPrice('');
         setEditingItemQuantity('1');
@@ -336,6 +357,7 @@ export default function ReceiptDetailScreen() {
       price: Math.round((parseAmountInput(editingItemPrice) ?? 0) * 100),
       quantity: parseAmountInput(editingItemQuantity) ?? 1,
     };
+    if (editedItem.quantity <= 0 || editedItem.price < 0) return;
 
     const newItems = [...editedItems];
     if (editingItemIndex !== null) {
@@ -545,14 +567,23 @@ export default function ReceiptDetailScreen() {
                 </View>
               )}
 
-              {receipt.notes ? (
-                <View className="mt-8">
-                  <SectionHeader title={t('receipt.notes')} />
+              <View className="mt-8">
+                <SectionHeader
+                  title={t('receipt.notes')}
+                  action={{
+                    label: receipt.notes ? t('common.edit') : t('receipt.addNote'),
+                    onPress: () => {
+                      startEditing();
+                      setFocusNotes(true);
+                    },
+                  }}
+                />
+                {receipt.notes ? (
                   <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.text }}>
                     {receipt.notes}
                   </Text>
-                </View>
-              ) : null}
+                ) : null}
+              </View>
 
               {receipt.imagePath ? (
                 <View className="mt-8">
@@ -610,6 +641,27 @@ export default function ReceiptDetailScreen() {
                   onPress={() => setShowDateModal(true)}
                 />
               </ListGroup>
+
+              <View className="mt-6">
+                <SectionHeader title={t('receipt.notes')} />
+                <TextInput
+                  accessibilityLabel={t('receipt.notes')}
+                  placeholder={t('receipt.addNote')}
+                  placeholderTextColor={colors.textTertiary}
+                  value={editedNotes}
+                  onChangeText={setEditedNotes}
+                  multiline
+                  autoFocus={focusNotes}
+                  textAlignVertical="top"
+                  className="px-4 py-3 rounded-xl text-base"
+                  style={{
+                    minHeight: 112,
+                    backgroundColor: colors.surface,
+                    color: colors.text,
+                    fontFamily: fonts.regular,
+                  }}
+                />
+              </View>
 
               <View className="mt-8">
                 <SectionHeader
@@ -669,11 +721,22 @@ export default function ReceiptDetailScreen() {
                     </Text>
                   )}
                   <TicketRule />
+                  {receipt.taxAmount !== null && (
+                    <TicketLine
+                      variant="subtotal"
+                      label={t('receipt.tax')}
+                      amount={formatPrice(receipt.taxAmount / 100, receipt.currency)}
+                    />
+                  )}
                   <TicketLine
                     variant="total"
                     label={t('receipt.total')}
                     amount={formatPrice(
-                      editedItems.reduce((sum, item) => sum + item.price, 0) / 100,
+                      editedReceiptAmounts(
+                        receipt,
+                        items.reduce((sum, { item }) => sum + item.price, 0),
+                        editedItems.reduce((sum, item) => sum + item.price, 0)
+                      ).totalAmount / 100,
                       receipt.currency
                     )}
                   />
@@ -684,102 +747,60 @@ export default function ReceiptDetailScreen() {
         </ReadingColumn>
       </ScrollView>
 
-      {/* Item Edit Modal */}
-      <Modal
+      <ItemEditModal
         visible={showItemModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setShowItemModal(false)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1 bg-background dark:bg-background-dark"
-        >
-          <ModalHeader
-            title={editingItemIndex !== null ? t('receipt.editItem') : t('receipt.addItem')}
-            onClose={() => setShowItemModal(false)}
-            closeLabel={t('common.cancel')}
-            confirmLabel={t('common.save')}
-            onConfirm={saveItemEdit}
-            confirmDisabled={!editingItem?.name.trim()}
-            insetTop={insets.top}
-          />
-
-          <ScrollView className="flex-1 px-6 py-4">
-            {/* Item Name */}
-            <Text
-              className="text-sm text-text-secondary dark:text-text-dark-secondary mb-2"
-              style={{ fontFamily: 'Inter_400Regular' }}
-            >
-              {t('receipt.itemName')}
-            </Text>
-            <TextInput
-              className="bg-surface dark:bg-surface-dark text-text dark:text-text-dark rounded-xl px-4 py-3 mb-4 border border-border dark:border-border-dark"
-              value={editingItem?.name || ''}
-              onChangeText={(text) =>
-                setEditingItem((prev) => (prev ? { ...prev, name: text } : null))
-              }
-              placeholder={t('receipt.itemName')}
-              placeholderTextColor={colors.textTertiary}
-              accessibilityLabel={t('receipt.itemName')}
-            />
-
-            {/* Price */}
-            <Text
-              className="text-sm text-text-secondary dark:text-text-dark-secondary mb-2"
-              style={{ fontFamily: 'Inter_400Regular' }}
-            >
-              {t('receipt.itemPrice')}
-            </Text>
-            <TextInput
-              className="bg-surface dark:bg-surface-dark text-text dark:text-text-dark rounded-xl px-4 py-3 mb-4 border border-border dark:border-border-dark"
-              value={editingItemPrice}
-              onChangeText={setEditingItemPrice}
-              placeholder={formatAmountInput(0, 2)}
-              placeholderTextColor={colors.textTertiary}
-              accessibilityLabel={t('receipt.itemPrice')}
-              keyboardType="decimal-pad"
-            />
-
-            {/* Quantity */}
-            <Text
-              className="text-sm text-text-secondary dark:text-text-dark-secondary mb-2"
-              style={{ fontFamily: 'Inter_400Regular' }}
-            >
-              {t('receipt.itemQuantity')}
-            </Text>
-            <TextInput
-              className="bg-surface dark:bg-surface-dark text-text dark:text-text-dark rounded-xl px-4 py-3 mb-4 border border-border dark:border-border-dark"
-              value={editingItemQuantity}
-              onChangeText={setEditingItemQuantity}
-              placeholder="1"
-              placeholderTextColor={colors.textTertiary}
-              accessibilityLabel={t('receipt.itemQuantity')}
-              keyboardType="decimal-pad"
-            />
-
-            {/* Category */}
-            <Text
-              className="text-sm text-text-secondary dark:text-text-dark-secondary mb-2"
-              style={{ fontFamily: 'Inter_400Regular' }}
-            >
-              {t('item.category')}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {categories.map((cat) => (
-                <Chip
-                  key={cat.id}
-                  label={categoryLabel(cat.name, t)}
-                  selected={editingItem?.categoryId === cat.id}
-                  onPress={() =>
-                    setEditingItem((prev) => (prev ? { ...prev, categoryId: cat.id } : null))
-                  }
-                />
-              ))}
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Modal>
+        onClose={() => setShowItemModal(false)}
+        onSave={saveItemEdit}
+        isEditing={editingItemIndex !== null}
+        name={editingItem?.name ?? ''}
+        price={editingItemPrice}
+        quantity={editingItemQuantity}
+        currency={receipt.currency}
+        categoryLabel={
+          editingItem?.categoryId
+            ? categoryLabel(getCategoryForItem(editingItem.categoryId)?.name ?? null, t)
+            : null
+        }
+        onChangeName={(name) =>
+          setEditingItem((current) => (current ? { ...current, name } : null))
+        }
+        onChangePrice={setEditingItemPrice}
+        onChangeQuantity={setEditingItemQuantity}
+        onSelectCategory={() => setShowCategoryModal(true)}
+        onSelectSavedProduct={(product) => {
+          setEditingItem((current) =>
+            current
+              ? {
+                  ...current,
+                  name: product.name,
+                  categoryId: product.categoryId,
+                  unit: product.unit,
+                }
+              : null
+          );
+          setEditingItemPrice(formatAmountInput(product.unitPrice, 2));
+          setEditingItemQuantity('1');
+        }}
+        colors={colors}
+      />
+      <CategoryPickerModal
+        visible={showCategoryModal}
+        onClose={() => setShowCategoryModal(false)}
+        onSelect={(categoryId) => {
+          setEditingItem((current) => (current ? { ...current, categoryId } : null));
+          setShowCategoryModal(false);
+        }}
+        onCreated={(category) =>
+          setCategoriesState((current) =>
+            current.some((existing) => existing.id === category.id)
+              ? current
+              : [...current, category]
+          )
+        }
+        categories={categories}
+        selectedCategoryId={editingItem?.categoryId ?? null}
+        colors={colors}
+      />
 
       <DateEditModal
         visible={showDateModal}

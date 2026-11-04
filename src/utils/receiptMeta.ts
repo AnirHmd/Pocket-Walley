@@ -5,7 +5,7 @@ import { formatShortDate } from './dateTime';
 export function receiptMeta(
   dateTime: Date | null,
   itemCount: number,
-  language: 'en' | 'es',
+  language: 'en' | 'es' | 'fr',
   t: TFunction
 ): string {
   const date = dateTime ? formatShortDate(new Date(dateTime), language) : t('scan.noDateFound');

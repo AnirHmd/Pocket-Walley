@@ -32,15 +32,15 @@ export const ZONE_COLORS: Record<ZoneType, string> = {
   subtotal: '#34495E',
 };
 
-export const ZONE_LABELS: Record<ZoneType, { en: string; es: string }> = {
-  product_names: { en: 'Product Names', es: 'Nombres de Productos' },
-  prices: { en: 'Prices', es: 'Precios' },
-  quantities: { en: 'Quantities', es: 'Cantidades' },
-  total: { en: 'Total', es: 'Total' },
-  date: { en: 'Date', es: 'Fecha' },
-  store_name: { en: 'Store Name', es: 'Nombre de Tienda' },
-  tax: { en: 'Tax', es: 'Impuesto' },
-  subtotal: { en: 'Subtotal', es: 'Subtotal' },
+export const ZONE_LABELS: Record<ZoneType, { en: string; es: string; fr: string }> = {
+  product_names: { en: 'Product Names', es: 'Nombres de Productos', fr: 'Noms des produits' },
+  prices: { en: 'Prices', es: 'Precios', fr: 'Prix' },
+  quantities: { en: 'Quantities', es: 'Cantidades', fr: 'Quantités' },
+  total: { en: 'Total', es: 'Total', fr: 'Total' },
+  date: { en: 'Date', es: 'Fecha', fr: 'Date' },
+  store_name: { en: 'Store Name', es: 'Nombre de Tienda', fr: 'Magasin' },
+  tax: { en: 'Tax', es: 'Impuesto', fr: 'Taxes' },
+  subtotal: { en: 'Subtotal', es: 'Subtotal', fr: 'Sous-total' },
 };
 
 export const ZONE_ICONS: Record<ZoneType, string> = {

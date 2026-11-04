@@ -26,7 +26,7 @@ const ZONE_TYPES: ZoneType[] = [
 
 export function ZoneTypePicker({ visible, onClose, onSelect, currentType }: ZoneTypePickerProps) {
   const { i18n, t } = useTranslation();
-  const lang = i18n.language === 'es' ? 'es' : 'en';
+  const lang = i18n.language === 'fr' ? 'fr' : i18n.language === 'es' ? 'es' : 'en';
   const colors = useAppColors();
 
   const handleSelect = (type: ZoneType) => {

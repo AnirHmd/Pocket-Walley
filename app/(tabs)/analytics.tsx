@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, RefreshControl, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from 'expo-router';
@@ -25,7 +25,8 @@ import { RankedList } from '@/src/components/analytics/RankedList';
 import { fonts } from '@/src/theme/type';
 import { getCurrency, getNumberLocale } from '@/src/config/currency';
 import { createScopedLogger } from '@/src/utils/debug';
-import { formatMonthName } from '@/src/utils/dateTime';
+import { selectedPeriodRange, selectedPeriodLabel } from '@/src/utils/analyticsPeriod';
+import { PeriodNavigator } from '@/src/components/analytics/PeriodNavigator';
 import { categoryLabel } from '@/src/utils/categoryLabel';
 import { axisLabels, fillBuckets, niceScale, type Bucket } from '@/src/utils/charts';
 import { describeChange, type ComparablePeriod } from '@/src/utils/periods';
@@ -41,18 +42,22 @@ type AnalyticsData = Awaited<ReturnType<typeof getAnalyticsSummary>>;
 function bucketLabel(
   bucket: Bucket,
   period: ComparablePeriod,
-  language: 'en' | 'es',
+  language: 'en' | 'es' | 'fr',
   today: number
 ): string {
   const [year, month, day] = bucket.key.split('-').map(Number);
+  if (period === 'day') return String(day);
   if (period === 'year') {
-    return new Date(year, month - 1, 1).toLocaleDateString(language === 'es' ? 'es-ES' : 'en-GB', {
-      month: 'narrow',
-    });
+    return new Date(year, month - 1, 1).toLocaleDateString(
+      language === 'fr' ? 'fr-CA' : language === 'es' ? 'es-ES' : 'en-CA',
+      {
+        month: 'narrow',
+      }
+    );
   }
   if (period === 'week') {
     return new Date(year, month - 1, day).toLocaleDateString(
-      language === 'es' ? 'es-ES' : 'en-GB',
+      language === 'fr' ? 'fr-CA' : language === 'es' ? 'es-ES' : 'en-CA',
       { weekday: 'narrow' }
     );
   }
@@ -72,6 +77,8 @@ export default function AnalyticsScreen() {
   const chartWidth = Math.max(240, layout.contentWidth - 40 - 56);
 
   const [period, setPeriod] = useState<ComparablePeriod>('month');
+  const [anchor, setAnchor] = useState(() => new Date());
+  const [shownAnchor, setShownAnchor] = useState(() => new Date());
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [previousTotal, setPreviousTotal] = useState(0);
   const [shownPeriod, setShownPeriod] = useState<ComparablePeriod>('month');
@@ -80,10 +87,17 @@ export default function AnalyticsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const hasDataRef = useRef(false);
+  const requestRef = useRef(0);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadAnalytics = useCallback(
     async (refresh = false) => {
       if (!isReady) return;
+      const request = ++requestRef.current;
+      const range = selectedPeriodRange(period, anchor);
+      setIsUpdating(true);
+      setLoadError(false);
 
       if (refresh) {
         setIsRefreshing(true);
@@ -91,28 +105,36 @@ export default function AnalyticsScreen() {
         setIsLoading(true);
       }
       try {
-        const totals = await getTotalsByCurrency(period);
+        const totals = await getTotalsByCurrency(period, range);
+        if (request !== requestRef.current) return;
         const currency =
           chosenCurrency && totals.some((total) => total.currency === chosenCurrency)
             ? chosenCurrency
             : pickPrimaryCurrency(totals, homeCurrency.code);
         const [analyticsData, comparison] = await Promise.all([
-          getAnalyticsSummary(period, currency),
-          getPeriodComparison(period, currency),
+          getAnalyticsSummary(period, currency, range),
+          getPeriodComparison(period, currency, range),
         ]);
+        if (request !== requestRef.current) return;
         hasDataRef.current = true;
         setData(analyticsData);
         setPreviousTotal(comparison.previous);
         setShownPeriod(period);
+        setShownAnchor(anchor);
         setActiveCurrency(currency);
       } catch (error) {
+        if (request !== requestRef.current) return;
+        setLoadError(true);
         logger.error('Failed to load analytics:', error);
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (request === requestRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsUpdating(false);
+        }
       }
     },
-    [isReady, period, chosenCurrency, homeCurrency.code]
+    [isReady, period, anchor, chosenCurrency, homeCurrency.code]
   );
 
   const money = (amount: number | null) => formatPrice(amount, activeCurrency);
@@ -120,15 +142,19 @@ export default function AnalyticsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadAnalytics();
+      return () => {
+        requestRef.current += 1;
+      };
     }, [loadAnalytics])
   );
 
   const periodOptions: { value: ComparablePeriod; label: string }[] = [
-    { value: 'week', label: t('analytics.thisWeek') },
-    { value: 'month', label: t('analytics.thisMonth') },
-    { value: 'year', label: t('analytics.thisYear') },
+    { value: 'day', label: t('analytics.day') },
+    { value: 'week', label: t('analytics.week') },
+    { value: 'month', label: t('analytics.month') },
+    { value: 'year', label: t('analytics.year') },
   ];
-  const periodLabel = periodOptions.find((option) => option.value === shownPeriod)?.label ?? '';
+  const periodLabel = selectedPeriodLabel(shownPeriod, shownAnchor, language);
 
   if (!isReady || isLoading) {
     return (
@@ -142,23 +168,21 @@ export default function AnalyticsScreen() {
   }
 
   const hasData = !!data && data.receiptCount > 0;
-  const buckets = data ? fillBuckets(shownPeriod, data.spendingByDay) : [];
+  const shownRange = selectedPeriodRange(shownPeriod, shownAnchor);
+  const buckets = data ? fillBuckets(shownPeriod, data.spendingByDay, shownRange.end) : [];
   const scale = niceScale(Math.max(0, ...buckets.map((bucket) => bucket.amount)));
   const barSlot = chartWidth / Math.max(buckets.length, 1);
   const barWidth = Math.max(3, Math.min(24, Math.floor(barSlot * 0.6)));
   const barData = buckets.map((bucket) => ({
     value: bucket.amount,
-    label: bucketLabel(bucket, shownPeriod, language, new Date().getDate()),
+    label: bucketLabel(bucket, shownPeriod, language, shownRange.end.getDate()),
     frontColor: bucket.isCurrent ? colors.action : colors.chartRest,
   }));
 
-  const now = new Date();
   const change = data ? describeChange(data.total, previousTotal) : null;
   const comparisonText = change
-    ? t(`comparison.${shownPeriod}.${change.direction}`, {
+    ? t(`analytics.${change.direction}`, {
         amount: money(change.delta),
-        month: formatMonthName(new Date(now.getFullYear(), now.getMonth() - 1, 1), language),
-        year: now.getFullYear() - 1,
       })
     : null;
 
@@ -209,6 +233,23 @@ export default function AnalyticsScreen() {
               onChange={setPeriod}
               accessibilityLabel={t('analytics.title')}
             />
+            <PeriodNavigator
+              period={period}
+              anchor={anchor}
+              onChange={setAnchor}
+              colors={colors}
+              language={language}
+            />
+            {isUpdating && (
+              <ActivityIndicator accessibilityLabel={t('common.loading')} color={colors.action} />
+            )}
+            {loadError && (
+              <Pressable accessibilityRole="button" onPress={() => loadAnalytics()}>
+                <Text style={{ color: colors.error, fontFamily: fonts.regular }}>
+                  {t('errors.loadFailed')}
+                </Text>
+              </Pressable>
+            )}
             {data && data.currencies.length > 1 ? (
               <CurrencySelector
                 currencies={data.currencies}

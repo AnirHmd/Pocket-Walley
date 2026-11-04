@@ -28,7 +28,7 @@ export function ZoneSelectionToolbar({
 }: ZoneSelectionToolbarProps) {
   const { i18n, t } = useTranslation();
   const colors = useAppColors();
-  const lang = i18n.language === 'es' ? 'es' : 'en';
+  const lang = i18n.language === 'fr' ? 'fr' : i18n.language === 'es' ? 'es' : 'en';
 
   const tools: { id: ToolMode; icon: string; label: string }[] = [
     { id: 'draw', icon: 'edit-3', label: t('zones.draw') },

@@ -52,7 +52,9 @@ export function fillBuckets(
       ? Array.from({ length: m + 1 }, (_, month) => new Date(y, month, 1))
       : period === 'month'
         ? Array.from({ length: d }, (_, index) => new Date(y, m, index + 1))
-        : Array.from({ length: 7 }, (_, index) => new Date(y, m, d - 6 + index));
+        : period === 'day'
+          ? [new Date(y, m, d)]
+          : Array.from({ length: 7 }, (_, index) => new Date(y, m, d - 6 + index));
 
   const keyOf = period === 'year' ? monthKey : dayKey;
   return dates.map((date, index) => {

@@ -1,6 +1,6 @@
 export type DateRange = { start: Date; end: Date };
 
-export type ComparablePeriod = 'week' | 'month' | 'year';
+export type ComparablePeriod = 'day' | 'week' | 'month' | 'year';
 
 export type Change = { direction: 'more' | 'less' | 'same'; delta: number };
 
@@ -31,6 +31,11 @@ export function getComparableRange(
   const d = now.getDate();
 
   switch (period) {
+    case 'day':
+      return {
+        current: { start: startOfDay(y, m, d), end: endOfDay(y, m, d) },
+        previous: { start: startOfDay(y, m, d - 1), end: endOfDay(y, m, d - 1) },
+      };
     case 'week':
       return {
         current: { start: startOfDay(y, m, d - 6), end: endOfDay(y, m, d) },

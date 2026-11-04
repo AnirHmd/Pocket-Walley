@@ -14,6 +14,13 @@ export interface Currency {
 }
 
 export const CURRENCIES: Record<string, Currency> = {
+  CAD: {
+    code: 'CAD',
+    symbol: '$ CA',
+    name: 'Dollar canadien',
+    decimals: 2,
+    markers: [/CA\$/, /\bCAD\b/],
+  },
   EUR: { code: 'EUR', symbol: '€', name: 'Euro', decimals: 2, markers: [/€/, /\bEUR\b/] },
   GBP: { code: 'GBP', symbol: '£', name: 'Pound sterling', decimals: 2, markers: [/£/, /\bGBP\b/] },
   USD: { code: 'USD', symbol: 'US$', name: 'US dollar', decimals: 2, markers: [/US\$/, /\bUSD\b/] },
@@ -44,6 +51,12 @@ export interface NumberLocale {
 }
 
 const NUMBER_LOCALES: Record<string, NumberLocale> = {
+  fr: {
+    decimalSeparator: ',',
+    thousandsSeparator: ' ',
+    symbolPosition: 'after',
+    symbolSpacing: true,
+  },
   es: {
     decimalSeparator: ',',
     thousandsSeparator: '.',

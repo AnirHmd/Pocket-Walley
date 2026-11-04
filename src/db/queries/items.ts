@@ -1,11 +1,48 @@
 import { db } from '../client';
-import { items, categories, type NewItem } from '../schema';
-import { eq } from 'drizzle-orm';
+import { items, categories, receipts, type NewItem } from '../schema';
+import { eq, and, like, desc } from 'drizzle-orm';
 import { normalizeItemName } from './categorization';
 import type { ParsedItem } from '@/src/services/ocr/parser';
 
 export interface CategorizedItem extends ParsedItem {
   categoryId: number;
+}
+
+export interface SavedProduct {
+  name: string;
+  unitPrice: number;
+  unit: ParsedItem['unit'];
+  categoryId: number | null;
+  categoryName: string | null;
+}
+
+export async function findSavedProducts(search: string, currency: string): Promise<SavedProduct[]> {
+  const query = normalizeItemName(search).replace(/[%_]/g, '').trim();
+  if (query.length < 2) return [];
+  const rows = await db
+    .select({ item: items, categoryName: categories.name })
+    .from(items)
+    .innerJoin(receipts, eq(items.receiptId, receipts.id))
+    .leftJoin(categories, eq(items.categoryId, categories.id))
+    .where(and(eq(receipts.currency, currency), like(items.normalizedName, `%${query}%`)))
+    .orderBy(desc(receipts.dateTime), desc(items.id))
+    .limit(100);
+  const names = new Set<string>();
+  const result: SavedProduct[] = [];
+  for (const { item, categoryName } of rows) {
+    const key = normalizeItemName(item.name);
+    if (names.has(key)) continue;
+    names.add(key);
+    result.push({
+      name: item.name,
+      unitPrice: (item.unitPrice ?? Math.round(item.price / (item.quantity || 1))) / 100,
+      unit: item.unit as ParsedItem['unit'],
+      categoryId: item.categoryId,
+      categoryName,
+    });
+    if (result.length === 5) break;
+  }
+  return result;
 }
 
 export function toNewItems(receiptId: number, items: CategorizedItem[]): NewItem[] {
