@@ -4,3 +4,6 @@ dist
 android
 ios
 *.lock
+
+coverage
+local-signing

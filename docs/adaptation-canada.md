@@ -1,5 +1,10 @@
 # Mes reçus — adaptation Android Canada
 
+Ce document conserve l’historique des étapes de l’adaptation, y compris leurs limites
+au moment de chaque essai. Les chemins et commandes partent de la racine du dépôt.
+Pour les instructions actuelles, consulter [le développement](development.md),
+[l’architecture](architecture.md) et [la compilation APK](apk.md).
+
 ## APK autonome personnel
 
 `construire_apk.cmd` compile une variante Android `release` pour `arm64-v8a`, avec

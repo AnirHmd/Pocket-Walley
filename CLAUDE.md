@@ -1,5 +1,11 @@
 # Claude Guidelines for CestApp
 
+> Référence technique héritée de CestApp. Pour cette adaptation, les documents actuels
+> sont README.md, docs/architecture.md et docs/development.md : Android Canada,
+> français/anglais, CAD, stockage local sans backend. Les mentions ci-dessous de
+> publication en production, langues EN/ES et futures fonctions cloud décrivent
+> l’origine du projet et ne sont pas des objectifs de Mes reçus.
+
 This document provides instructions for Claude when working on the CestApp project.
 
 ## Project Overview

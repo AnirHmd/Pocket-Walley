@@ -1,0 +1,16 @@
+name: Proposer une amélioration
+description: Fonction, format de reçu ou enseigne à améliorer.
+title: '[Amélioration] '
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin et résultat souhaité
+      description: Expliquez le problème rencontré et le comportement souhaité.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Exemple ou format concerné
+      description: Pour un reçu, préciser le magasin et utiliser du texte synthétique ou anonymisé.

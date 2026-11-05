@@ -12,7 +12,7 @@ if (Test-Path -LiteralPath $portableJdkDirectory) {
   if ($portableJdk) { $env:JAVA_HOME = $portableJdk.FullName }
 }
 if (-not $env:JAVA_HOME -or -not (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin/java.exe'))) {
-  throw 'Configurez JAVA_HOME vers un JDK 17. Voir ADAPTATION_CA.md.'
+  throw 'Configurez JAVA_HOME vers un JDK 17. Voir docs/development.md.'
 }
 if (-not $env:ANDROID_HOME) {
   $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android/Sdk'

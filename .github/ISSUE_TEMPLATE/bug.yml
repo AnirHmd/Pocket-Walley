@@ -1,0 +1,29 @@
+name: Signaler un problème
+description: Erreur de lecture OCR, de saisie, de navigation ou de stockage.
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de décrire le problème avec un exemple reproductible.
+        Ne joignez pas de clé, base personnelle ou reçu contenant des informations
+        de carte, de fidélité, des coordonnées ou des codes de transaction.
+  - type: input
+    id: environment
+    attributes:
+      label: Version et appareil
+      placeholder: Mes reçus 1.1.1, Samsung, version Android
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      description: Indiquez les actions, le résultat obtenu et le résultat attendu.
+    validations:
+      required: true
+  - type: textarea
+    id: receipt
+    attributes:
+      label: Exemple OCR anonymisé, si nécessaire
+      description: Magasin, lignes de texte, date et montants utiles, sans données personnelles.

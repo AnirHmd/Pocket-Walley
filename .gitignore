@@ -46,9 +46,6 @@ app-example
 # local planning files
 IMPLEMENTATION_PLAN.md
 
-# planning docs (kept out of git)
-docs/
-
 .superpowers/
 .worktrees/
 .vscode/
@@ -60,3 +57,17 @@ docs/
 modules/*/android/build/
 modules/*/android/.cxx/
 modules/*/ios/build/
+
+# Local data, exports and build artifacts
+/coverage/
+/APK/
+*.apk
+*.aab
+*.keystore
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.env
+.env.*
+!.env.example
