@@ -19,7 +19,7 @@ Dans PowerShell :
 
 Le script prépare un build `release` ARM64 avec le code Hermes embarqué, inclut la
 licence MIT d’origine et lance les contrôles de signature et de contenu.
-L’APK est copié dans `../APK/Mes-recus-1.1.1-arm64.apk` pour la version 1.1.1.
+L’APK est copié dans `../APK/Pocket-Walley-1.1.1-arm64.apk` pour la version 1.1.1.
 Un rapport `.verification.json` et une empreinte `.sha256` sont produits à côté.
 Le dossier de sortie est extérieur au dépôt; les APK ne sont pas des fichiers source.
 
@@ -60,7 +60,7 @@ installations déjà signées. Ne pas remplacer silencieusement la clé existant
 2. Exécuter les contrôles du projet et compiler l’APK. Le script synchronise la version
    du projet Android généré depuis `app.json`.
 3. Tester l’installation, le lancement sans Metro et un redémarrage avec les reçus conservés.
-4. Créer une version dans [GitHub Releases](https://github.com/AnirHmd/Mes-re-us/releases)
+4. Créer une version dans [GitHub Releases](https://github.com/AnirHmd/Pocket-Walley/releases)
    avec un tag comme `v1.1.1` et les notes de `CHANGELOG.md`.
 5. Joindre l’APK et son empreinte SHA-256, en précisant l’architecture et le type de signature.
 

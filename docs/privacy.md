@@ -1,6 +1,6 @@
 # Confidentialité et sauvegardes
 
-Mes reçus utilise l’OCR ML Kit sur l’appareil et stocke les achats dans une base
+Pocket Walley utilise l’OCR ML Kit sur l’appareil et stocke les achats dans une base
 SQLite locale. Cette adaptation ne fournit pas de compte distant, de connexion
 bancaire, de backend de stockage ou d’abonnement.
 

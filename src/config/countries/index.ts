@@ -1,5 +1,5 @@
 /**
- * Every country CestApp can read and the chain templates that hang off each.
+ * Every country Pocket Walley can read and the chain templates that hang off each.
  * A new country is a folder beside `es/` and one line in each map below.
  */
 

@@ -40,7 +40,7 @@ export function buildBackupPayload(input: BackupInput): BackupPayload {
 
 export async function exportBackup(input: BackupInput): Promise<boolean> {
   const payload = buildBackupPayload(input);
-  const fileName = `cestapp-backup-${Date.now()}.json`;
+  const fileName = `pocket-walley-backup-${Date.now()}.json`;
   const fileUri = `${documentDirectory}${fileName}`;
 
   try {

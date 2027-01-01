@@ -1,6 +1,6 @@
 /**
  * Store screenshot automation, reachable only in a build bundled with
- * EXPO_PUBLIC_SCREENSHOTS=1: cestapp:///screenshots?step=setup|review|reading&uri=…
+ * EXPO_PUBLIC_SCREENSHOTS=1: pocketwalley:///screenshots?step=setup|review|reading&uri=…
  * In any other build it goes straight to the dashboard.
  */
 

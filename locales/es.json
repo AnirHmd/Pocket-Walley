@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "CestApp usa la cámara para fotografiar tus tickets.",
-    "NSPhotoLibraryUsageDescription": "CestApp accede a tus fotos para que elijas la imagen de un ticket."
+    "NSCameraUsageDescription": "Pocket Walley usa la cámara para fotografiar tus tickets.",
+    "NSPhotoLibraryUsageDescription": "Pocket Walley accede a tus fotos para que elijas la imagen de un ticket."
   }
 }

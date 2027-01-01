@@ -1,4 +1,4 @@
-# Mes reçus — adaptation Android Canada
+# Pocket Walley — adaptation Android Canada
 
 Ce document conserve l’historique des étapes de l’adaptation, y compris leurs limites
 au moment de chaque essai. Les chemins et commandes partent de la racine du dépôt.
@@ -23,7 +23,7 @@ stratégie de signature de publication et de migration adaptée.
 la présence du code embarqué et de la licence MIT d’origine. Il produit un rapport
 JSON et une empreinte SHA-256 à côté de l’APK.
 
-Sur le téléphone, ouvrir le fichier APK et choisir la mise à jour de Mes reçus pour
+Sur le téléphone, ouvrir le fichier APK et choisir la mise à jour de Pocket Walley pour
 conserver les reçus, photos, catégories et préférences de cette installation.
 
 Compilation autonome 1.1.1 réussie : `../APK/Mes-recus-1.1.1-arm64.apk`.
@@ -75,7 +75,7 @@ Révision inspectée : `26a0e24f22bd4935a0f35544499a90fa52b67fbb`.
 La licence MIT permet la modification et la redistribution sous réserve de conserver
 le copyright et le texte de permission. Le fichier LICENSE original est conservé.
 Les dépendances et les actifs graphiques devront être revus avant une publication;
-le nom Mes reçus et l’identifiant `ca.mesrecus.app` servent au développement.
+Pocket Walley conserve l’identifiant `ca.mesrecus.app` pour les mises à jour.
 
 Le package.json réel utilise Expo `~57.0.23`, React Native `0.86.3`, React `19.2.3`,
 TypeScript `~6.0.3`, Expo Router, NativeWind, Zustand, i18next, Drizzle et expo-sqlite.
@@ -175,7 +175,7 @@ l’Explorateur. Il exécute le script PowerShell et garde la fenêtre ouverte e
 d’erreur. La commande `./lancer_android.ps1` ci-dessous est destinée à PowerShell.
 
 ```bat
-cd /d "C:\Users\anirh\Documents\ChatGPT\Budgeting\CestApp"
+cd /d "C:\Pocket-Walley"
 lancer_android.cmd
 ```
 
@@ -191,8 +191,8 @@ dans `../tools/jdk17/`, sans modifier Java globalement. Démarrer un émulateur 
 avec débogage USB.
 
 ```powershell
-cd C:\Users\anirh\Documents\ChatGPT\Budgeting\CestApp
-npm ci
+cd C:\Pocket-Walley
+npm ci --legacy-peer-deps
 npx tsc --noEmit
 npm test -- --runInBand
 npm run check

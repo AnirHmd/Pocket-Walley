@@ -6,7 +6,7 @@ export type { FiscalReceipt } from './types';
 
 const PARSERS = [parsePortugalQr, parseAustriaQr];
 
-/** The first decoded QR payload that is a fiscal code CestApp can read. */
+/** The first decoded QR payload that is a fiscal code Pocket Walley can read. */
 export function parseFiscalQr(payloads: string[]): FiscalReceipt | null {
   for (const payload of payloads) {
     for (const parse of PARSERS) {

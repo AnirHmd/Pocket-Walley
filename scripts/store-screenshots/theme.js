@@ -32,7 +32,7 @@ export const FONTS = {
   700: inter('700Bold', 'Inter_700Bold.ttf'),
 };
 
-export const LOGO = path.join(root, 'assets', 'images', 'cestapp-logo.png');
+export const LOGO = path.join(root, 'assets', 'images', 'pocket-walley-icon.png');
 
 const uriCache = new Map();
 

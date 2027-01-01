@@ -245,7 +245,11 @@ export default function SettingsScreen() {
               title={t('settings.privacyPolicy')}
               icon="shield-checkmark-outline"
               chevron
-              onPress={() => WebBrowser.openBrowserAsync('https://jbgsoft.com/cestapp/privacy')}
+              onPress={() =>
+                WebBrowser.openBrowserAsync(
+                  'https://github.com/AnirHmd/Pocket-Walley/blob/main/docs/privacy.md'
+                )
+              }
             />
             <ListRow
               title={t('settings.diagnostics')}

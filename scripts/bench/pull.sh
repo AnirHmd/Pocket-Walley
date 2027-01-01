@@ -4,8 +4,8 @@
 # only emptied after every file has landed locally.
 set -euo pipefail
 
-IOS_BUNDLE_ID="com.jbgsoft.CestApp"
-ANDROID_PACKAGE="com.jbgsoft.cestapp"
+IOS_BUNDLE_ID="ca.mesrecus.app"
+ANDROID_PACKAGE="ca.mesrecus.app"
 
 # The repository is public, and receipts carry card digits, addresses and times.
 check_bench_dir() {

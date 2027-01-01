@@ -329,7 +329,7 @@
     "databaseFailedDesc": "La base locale n’a pas pu démarrer. Réessayez."
   },
   "onboarding": {
-    "welcome": "Bienvenue dans Mes reçus",
+    "welcome": "Bienvenue dans Pocket Walley",
     "subtitle": "Choisissez vos préférences",
     "preferencesTitle": "Vos préférences",
     "continue": "Continuer",

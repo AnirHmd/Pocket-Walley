@@ -1,7 +1,7 @@
 // Captures the raw store screenshots on Android emulators, with no manual step:
 // boots the phone and tablet AVDs named in devices.js, builds a release APK in
 // screenshot mode (EXPO_PUBLIC_SCREENSHOTS=1), seeds the demo data and opens each
-// screen through cestapp:///screenshots deep links. Run with `npm run shots:capture`.
+// screen through pocketwalley:///screenshots deep links. Run with `npm run shots:capture`.
 //
 // The screenshot-mode JS bundle is wiped from android/ when the run ends, so a
 // later store build can never pick it up.
@@ -16,7 +16,9 @@ import { RAW_LOCALE } from './slots.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = process.cwd();
 const RAW = path.join(ROOT, 'fastlane', 'screenshots_raw', RAW_LOCALE);
-const PACKAGE = 'com.jbgsoft.cestapp';
+const { expo } = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
+const PACKAGE = expo.android.package;
+const SCHEME = Array.isArray(expo.scheme) ? expo.scheme[0] : expo.scheme;
 const APK = path.join(ROOT, 'android/app/build/outputs/apk/release/app-release.apk');
 const TICKET = path.join(here, 'fixtures/sample-ticket.png');
 const DEVICE_TICKET = `/sdcard/Android/data/${PACKAGE}/files/sample-ticket.png`;
@@ -25,12 +27,12 @@ const DEVICE_MARKER = `/sdcard/Android/data/${PACKAGE}/files/screenshots.enabled
 const SDK = process.env.ANDROID_HOME || path.join(os.homedir(), 'Library/Android/sdk');
 
 const SCREENS = [
-  { id: '01_dashboard', url: 'cestapp:///' },
-  { id: '02_review', url: `cestapp:///screenshots?step=review&uri=${TICKET_URI}` },
-  { id: '03_history', url: 'cestapp:///history' },
-  { id: '04_analytics', url: 'cestapp:///analytics' },
-  { id: '05_reading', url: `cestapp:///screenshots?step=reading&uri=${TICKET_URI}` },
-  { id: '06_settings', url: 'cestapp:///settings' },
+  { id: '01_dashboard', url: `${SCHEME}:///` },
+  { id: '02_review', url: `${SCHEME}:///screenshots?step=review&uri=${TICKET_URI}` },
+  { id: '03_history', url: `${SCHEME}:///history` },
+  { id: '04_analytics', url: `${SCHEME}:///analytics` },
+  { id: '05_reading', url: `${SCHEME}:///screenshots?step=reading&uri=${TICKET_URI}` },
+  { id: '06_settings', url: `${SCHEME}:///settings` },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -229,7 +231,7 @@ async function captureDevice(key, profile) {
   // route, so the app is launched plainly first and set up once it is running.
   await launchApp(serial);
   await stillCapture(serial, 4000);
-  openUrl(serial, 'cestapp:///screenshots?step=setup');
+  openUrl(serial, `${SCHEME}:///screenshots?step=setup`);
   await stillCapture(serial, 6000);
 
   const dir = path.join(RAW, key);

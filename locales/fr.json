@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "Autoriser la caméra pour photographier vos reçus",
-    "NSPhotoLibraryUsageDescription": "Autoriser les photos pour importer vos reçus"
+    "NSCameraUsageDescription": "Pocket Walley utilise la caméra pour photographier vos reçus.",
+    "NSPhotoLibraryUsageDescription": "Pocket Walley accède à vos photos pour importer vos reçus."
   }
 }

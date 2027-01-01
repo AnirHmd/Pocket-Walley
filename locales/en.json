@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "CestApp needs access to your camera to capture receipt photos.",
-    "NSPhotoLibraryUsageDescription": "CestApp needs access to your photos to select receipt images."
+    "NSCameraUsageDescription": "Pocket Walley needs access to your camera to capture receipt photos.",
+    "NSPhotoLibraryUsageDescription": "Pocket Walley needs access to your photos to select receipt images."
   }
 }

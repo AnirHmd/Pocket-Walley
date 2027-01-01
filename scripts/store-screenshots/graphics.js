@@ -3,9 +3,7 @@ import { BRAND, dataUri, fontFaces, LOGO } from './theme.js';
 /**
  * Play Store listing icon, 512x512.
  *
- * `cestapp-logo.png` is already a full-bleed square with its own cream ground
- * and no alpha, so it is the icon — inset it on another cream field and the
- * basket just shrinks inside a halo of the same colour.
+ * The Pocket Walley icon is already a full-bleed square with a blue background.
  */
 export function iconHtml() {
   return `<!doctype html>
@@ -115,7 +113,7 @@ export function featureGraphicHtml() {
   <body>
     <img class="mark" src="${dataUri(LOGO, 'image/png')}" />
     <div class="copy">
-      <div class="wordmark">CestApp</div>
+      <div class="wordmark">Pocket Walley</div>
       <div class="rule"></div>
       <div class="subline">
         Esc&aacute;ner de tickets &middot; Receipt scanner<br />Todo en tu m&oacute;vil &middot; All

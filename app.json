@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Mes reçus",
-    "slug": "mes-recus-ca",
+    "name": "Pocket Walley",
+    "slug": "pocket-walley",
     "version": "1.1.1",
     "orientation": "default",
-    "icon": "./assets/images/cestapp-logo.png",
-    "scheme": "mesrecus",
+    "icon": "./assets/images/pocket-walley-icon.png",
+    "scheme": ["pocketwalley", "mesrecus"],
     "userInterfaceStyle": "automatic",
     "locales": {
       "en": "./locales/en.json",
@@ -15,8 +15,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "ca.mesrecus.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "CestApp needs access to your camera to capture receipt photos.",
-        "NSPhotoLibraryUsageDescription": "CestApp needs access to your photos to select receipt images.",
+        "NSCameraUsageDescription": "Pocket Walley needs access to your camera to capture receipt photos.",
+        "NSPhotoLibraryUsageDescription": "Pocket Walley needs access to your photos to select receipt images.",
         "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
         "UISupportedInterfaceOrientations~ipad": [
           "UIInterfaceOrientationPortrait",
@@ -30,9 +30,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/pocket-walley-foreground.png",
+        "backgroundColor": "#A9D4E3",
+        "monochromeImage": "./assets/images/pocket-walley-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": ["android.permission.RECORD_AUDIO"],
@@ -42,7 +42,7 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/cestapp-logo.png"
+      "favicon": "./assets/images/pocket-walley-favicon.png"
     },
     "plugins": [
       [
@@ -57,21 +57,21 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-light.png",
+          "image": "./assets/images/pocket-walley-splash.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFDE1",
+          "backgroundColor": "#E7F4F9",
           "dark": {
             "backgroundColor": "#1A1918",
-            "image": "./assets/images/splash-dark.png"
+            "image": "./assets/images/pocket-walley-splash.png"
           }
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "CestApp needs access to your camera to capture receipt photos.",
-          "photosPermission": "CestApp needs access to your photos to select receipt images.",
+          "cameraPermission": "Pocket Walley needs access to your camera to capture receipt photos.",
+          "photosPermission": "Pocket Walley needs access to your photos to select receipt images.",
           "microphonePermission": false
         }
       ],
@@ -86,7 +86,7 @@
       [
         "react-native-document-scanner-plugin",
         {
-          "cameraPermission": "CestApp needs access to your camera to scan receipts."
+          "cameraPermission": "Pocket Walley needs access to your camera to scan receipts."
         }
       ],
       "expo-font",

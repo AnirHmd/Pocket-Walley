@@ -61,7 +61,7 @@ export default function OnboardingScreen() {
         <ReadingColumn className="px-6">
           <View className="items-center mb-6">
             <Image
-              source={require('@/assets/images/cestapp-logo.png')}
+              source={require('@/assets/images/pocket-walley-icon.png')}
               className="w-20 h-20 mb-4 overflow-hidden"
               style={{ borderRadius: 18 }}
               resizeMode="cover"

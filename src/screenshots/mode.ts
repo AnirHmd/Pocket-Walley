@@ -11,4 +11,4 @@ export const SCREENSHOT_MODE = process.env.EXPO_PUBLIC_SCREENSHOTS === '1';
  * bundle that reached a real phone could never wipe its data.
  */
 export const SCREENSHOT_MARKER =
-  'file:///sdcard/Android/data/com.jbgsoft.cestapp/files/screenshots.enabled';
+  'file:///sdcard/Android/data/ca.mesrecus.app/files/screenshots.enabled';

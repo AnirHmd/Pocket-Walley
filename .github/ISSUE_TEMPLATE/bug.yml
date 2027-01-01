@@ -12,7 +12,7 @@ body:
     id: environment
     attributes:
       label: Version et appareil
-      placeholder: Mes reçus 1.1.1, Samsung, version Android
+      placeholder: Pocket Walley 1.1.1, Samsung, version Android
     validations:
       required: true
   - type: textarea

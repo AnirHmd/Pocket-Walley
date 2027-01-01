@@ -326,10 +326,10 @@
     "somethingWentWrong": "Esta pantalla ha tenido un problema",
     "backupFailed": "No se ha podido crear la copia de seguridad. Inténtalo de nuevo.",
     "databaseFailed": "No se han podido abrir tus datos",
-    "databaseFailedDesc": "CestApp no ha podido iniciar su base de datos local. Vuelve a intentarlo."
+    "databaseFailedDesc": "Pocket Walley no ha podido iniciar su base de datos local. Vuelve a intentarlo."
   },
   "onboarding": {
-    "welcome": "Te damos la bienvenida a CestApp",
+    "welcome": "Te damos la bienvenida a Pocket Walley",
     "subtitle": "Vamos a configurar tus preferencias",
     "preferencesTitle": "Configura tus preferencias",
     "continue": "Continuar",

@@ -1,4 +1,4 @@
-# Développer Mes reçus
+# Développer Pocket Walley
 
 Les commandes de ce guide s’exécutent à la racine du dépôt, sauf indication contraire.
 
@@ -17,7 +17,7 @@ bloqué la configuration CMake sur le poste de développement initial.
 ## Installation
 
 ```bash
-git clone https://github.com/AnirHmd/Mes-re-us.git
+git clone https://github.com/AnirHmd/Pocket-Walley.git
 cd Mes-re-us
 npm ci
 npx expo run:android

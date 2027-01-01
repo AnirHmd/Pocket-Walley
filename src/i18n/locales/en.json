@@ -326,10 +326,10 @@
     "somethingWentWrong": "This screen ran into a problem",
     "backupFailed": "Couldn't create the backup. Try again.",
     "databaseFailed": "Couldn't open your data",
-    "databaseFailedDesc": "CestApp couldn't start its local database. Try again."
+    "databaseFailedDesc": "Pocket Walley couldn't start its local database. Try again."
   },
   "onboarding": {
-    "welcome": "Welcome to CestApp",
+    "welcome": "Welcome to Pocket Walley",
     "subtitle": "Let's set up your preferences",
     "preferencesTitle": "Set your preferences",
     "continue": "Continue",

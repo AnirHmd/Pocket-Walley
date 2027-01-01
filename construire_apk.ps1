@@ -60,7 +60,7 @@ try {
 
   $outputDirectory = Join-Path $PSScriptRoot '../APK'
   New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
-  $outputApk = Join-Path $outputDirectory "Mes-recus-$version-arm64.apk"
+  $outputApk = Join-Path $outputDirectory "Pocket-Walley-$version-arm64.apk"
   Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/app-release.apk' -Destination $outputApk -Force
   & (Join-Path $PSScriptRoot 'verifier_apk.ps1') -ApkPath $outputApk
   Write-Output "APK autonome : $([System.IO.Path]::GetFullPath($outputApk))"

@@ -1,7 +1,7 @@
 param([string] $ApkPath)
 $ErrorActionPreference = 'Stop'
 $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'app.json') -Raw | ConvertFrom-Json
-if (-not $ApkPath) { $ApkPath = Join-Path $PSScriptRoot "../APK/Mes-recus-$($config.expo.version)-arm64.apk" }
+if (-not $ApkPath) { $ApkPath = Join-Path $PSScriptRoot "../APK/Pocket-Walley-$($config.expo.version)-arm64.apk" }
 $ApkPath = [System.IO.Path]::GetFullPath($ApkPath)
 if (-not (Test-Path -LiteralPath $ApkPath)) { throw 'APK introuvable.' }
 

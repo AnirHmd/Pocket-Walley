@@ -1,11 +1,11 @@
-# Contribuer à Mes reçus
+# Contribuer à Pocket Walley
 
 Cette adaptation cible Android, le Canada et le Québec, avec une interface française
 et anglaise et un stockage local. Le projet d’origine est [CestApp](https://github.com/jaimebg/CestApp).
 
 ## Signaler un problème
 
-Ouvrir une [issue](https://github.com/AnirHmd/Mes-re-us/issues) en indiquant la version
+Ouvrir une [issue](https://github.com/AnirHmd/Pocket-Walley/issues) en indiquant la version
 de l’application, le modèle Android, les étapes, le résultat obtenu et celui attendu.
 Pour l’OCR, préciser le magasin, le texte reconnu et les montants corrigés.
 Les noms de magasins reconnus ne garantissent pas une lecture parfaite de leur format.
