@@ -6,6 +6,8 @@
 
 Application mobile Android de gestion des achats, adaptée au Canada et au Québec.
 
+**[Télécharger l’APK Android](https://github.com/AnirHmd/Pocket-Walley/releases/download/v1.1.1-ocr/Pocket-Walley-1.1.1-ocr-android-arm64.apk)**
+
 [![Android](https://img.shields.io/badge/Android-34A853?style=flat-square&logo=android&logoColor=white)](#installation)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](#stack-technique)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2057-111827?style=flat-square&logo=expo)](#stack-technique)
@@ -86,7 +88,9 @@ Sous Windows, `lancer_android.cmd` prépare l’environnement et lance le client
 
 ### APK autonome
 
-Aucun APK public n’est actuellement annoncé. Consultez les [releases GitHub](https://github.com/AnirHmd/Pocket-Walley/releases) ou suivez le [guide de compilation APK](docs/apk.md). Le script Windows `construire_apk.cmd` prépare un APK personnel ARM64 autonome, sans Metro.
+Sur un téléphone Android ARM64, ouvrez le lien dans le navigateur, puis ouvrez le fichier téléchargé pour installer Pocket Walley. L’application fonctionne sans Metro. [Télécharger Pocket Walley 1.1.1](https://github.com/AnirHmd/Pocket-Walley/releases/download/v1.1.1-ocr/Pocket-Walley-1.1.1-ocr-android-arm64.apk)
+
+Consultez les [versions publiées](https://github.com/AnirHmd/Pocket-Walley/releases) ou le [guide de compilation APK](docs/apk.md).
 
 **Mise à jour :** conservez le package Android et la signature de votre installation précédente; ne désinstallez pas l’application pour contourner un problème de signature.
 
