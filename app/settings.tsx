@@ -7,12 +7,12 @@
 import { ListGroup, ListRow } from '@/src/components/ui/ListGroup';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { fonts } from '@/src/theme/type';
-import { View, Text, Pressable, ScrollView, Modal, Platform, Switch, Share } from 'react-native';
+import { View, Text, Pressable, ScrollView, Modal, Platform, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { usePreferencesStore } from '@/src/store/preferences';
@@ -25,7 +25,6 @@ import { ModalHeader } from '@/src/components/ui/ModalHeader';
 import { ConfirmationModal } from '@/src/components/ui/ConfirmationModal';
 import { ReadingColumn } from '@/src/components/ui/ReadingColumn';
 import { MIN_TARGET } from '@/src/theme/a11y';
-import { isLlmAvailable } from '@/src/services/llm';
 import { getBackupData } from '@/src/db/queries/backup';
 import { exportBackup } from '@/src/utils/backup';
 import { createScopedLogger } from '@/src/utils/debug';
@@ -40,19 +39,7 @@ export default function SettingsScreen() {
   const colors = useAppColors();
 
   const { language, setLanguage, colorScheme, setColorScheme } = usePreferencesStore();
-  const llmRefinementEnabled = usePreferencesStore((state) => state.llmRefinementEnabled);
-  const setLlmRefinementEnabled = usePreferencesStore((state) => state.setLlmRefinementEnabled);
   const invalidateCache = useReceiptsStore((s) => s.invalidateCache);
-
-  const [llmSupported, setLlmSupported] = useState(false);
-
-  useEffect(() => {
-    // Deferred out of the render path: the first call to `isLlmAvailable()`
-    // performs a synchronous TurboModule check and `require`s the LLM
-    // package barrel (pulling in zod and @ai-sdk/provider-utils), which
-    // should never block this screen's initial paint.
-    setLlmSupported(isLlmAvailable());
-  }, []);
 
   const [showDevMenu, setShowDevMenu] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -223,20 +210,6 @@ export default function SettingsScreen() {
                 accessibilityLabel={t('settings.appearance')}
               />
             </ListRow>
-            {llmSupported ? (
-              <ListRow
-                title={t('settings.llmRefinement')}
-                description={t('settings.llmRefinementDescription')}
-                accessory={
-                  <Switch
-                    value={llmRefinementEnabled}
-                    onValueChange={setLlmRefinementEnabled}
-                    trackColor={{ true: colors.primary, false: colors.border }}
-                    accessibilityLabel={t('settings.llmRefinement')}
-                  />
-                }
-              />
-            ) : null}
           </ListGroup>
 
           {sectionLabel(t('settings.data'))}

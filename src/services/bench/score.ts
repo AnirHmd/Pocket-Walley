@@ -55,6 +55,11 @@ export function matchItems(parsed: ParsedItem[], truth: TruthItem[]): ItemMatch 
 
     unmatched.forEach((candidate, index) => {
       if (toCents(candidate.totalPrice) !== toCents(expected.totalPrice)) return;
+      if (
+        expected.quantity !== undefined &&
+        Math.abs(candidate.quantity - expected.quantity) > 0.001
+      )
+        return;
       const similarity = nameSimilarity(candidate.name, expected.name);
       if (similarity >= NAME_SIMILARITY_THRESHOLD && similarity > bestSimilarity) {
         bestIndex = index;
@@ -80,10 +85,11 @@ function localDay(date: Date): string {
 }
 
 function itemsAnswer(items: ParsedItem[]): string {
-  return items
-    .map((item) => toCents(item.totalPrice))
-    .sort((a, b) => a - b)
-    .join(',');
+  return JSON.stringify(
+    items
+      .map((item) => [normalizeName(item.name), item.quantity, toCents(item.totalPrice)].join(':'))
+      .sort()
+  );
 }
 
 function storeMatches(parsed: ParsedReceipt, chain: string): boolean {
@@ -117,7 +123,10 @@ export function scoreRecord(
 
   const store = storeMatches(parsed, truth.chain);
   const date = parsed.date !== null && localDay(parsed.date) === truth.date;
-  const total = parsed.total !== null && toCents(parsed.total) === toCents(truth.total);
+  const total =
+    parsed.total !== null &&
+    toCents(parsed.total) === toCents(truth.total) &&
+    (truth.currency === undefined || parsed.currency === truth.currency);
   const match = matchItems(parsed.items, truth.items);
 
   return {

@@ -63,6 +63,28 @@ describe('reconstructRows', () => {
     expect(rows).toEqual(['ITEM A', 'ITEM B']);
   });
 
+  it('joins a total label with an amount that overlaps it vertically', () => {
+    const rows = reconstructRows([
+      block([line('NET TOTAL', 20, 400, 120, 20)]),
+      block([line('78.50', 240, 387, 55, 24)]),
+    ]);
+
+    expect(rows).toEqual(['NET TOTAL 78.50']);
+  });
+
+  it.each([
+    [125, 'TOTAL 1 234.56'],
+    [270, 'TOTAL 234.56'],
+  ])('keeps a close thousands group but separates a wide intervening column (%d)', (left, row) => {
+    const rows = reconstructRows([
+      block([line('TOTAL', 20, 400, 75)]),
+      block([line('1', 112, 400, 8)]),
+      block([line('234.56', left, 400, 60)]),
+    ]);
+
+    expect(rows).toEqual([row]);
+  });
+
   it('ignores blank lines and empty input', () => {
     expect(reconstructRows([])).toEqual([]);
     expect(reconstructRows([block([line('  ', 40, 100), line('REAL', 40, 130)])])).toEqual([

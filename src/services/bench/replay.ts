@@ -31,6 +31,7 @@ export function replayReading(
     zones,
     detectedTotal,
     options: REVIEW_PARSER_OPTIONS,
+    assumeCanadian: true,
   });
 }
 

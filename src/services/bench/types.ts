@@ -31,7 +31,7 @@ export interface TruthItem {
   /** As printed on the ticket. */
   name: string;
   quantity?: number;
-  /** The line total in euros. */
+  /** The line total in the receipt's currency. */
   totalPrice: number;
 }
 
@@ -43,6 +43,7 @@ export interface TruthTicket {
   /** YYYY-MM-DD. */
   date: string;
   total: number;
+  currency?: string;
   items: TruthItem[];
   /** Ids of the captures of this ticket. */
   captures: string[];
@@ -54,7 +55,7 @@ export interface RecordAnswers {
   date: string | null;
   /** In cents. */
   total: number | null;
-  /** The line totals in cents, sorted and joined. */
+  /** The name, quantity and line total in cents of each item, sorted for comparison. */
   items: string;
 }
 

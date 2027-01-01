@@ -38,6 +38,7 @@ export interface OcrResult {
   inferredDimensions?: { width: number; height: number };
   /** ML Kit's untouched result, kept so the reading benchmark can replay it. */
   raw?: MlkitText;
+  itemPricesNeedReview?: boolean;
 }
 
 /**

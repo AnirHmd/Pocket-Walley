@@ -32,11 +32,12 @@ import {
   type ParserOptions,
 } from '@/src/services/ocr/parser';
 import { parseCapture } from '@/src/services/ocr/parseCapture';
+import { canadianSubtotalDifferenceCents } from '@/src/services/ocr/canadianReceipt';
 import { useScanDraftStore } from '@/src/store/scanDraft';
 import { deleteReceiptFile } from '@/src/services/storage';
 import { hapticSuccess } from '@/src/utils/haptics';
 import { openSavedReceipt } from '@/src/navigation/receiptFlow';
-import { parseWithTemplate, shouldUseTemplate } from '@/src/services/ocr/templateParser';
+import { shouldUseTemplate } from '@/src/services/ocr/templateParser';
 import type { OcrBlock } from '@/src/services/ocr';
 import { useFormatPrice, usePreferencesStore } from '@/src/store/preferences';
 import { parseAmountInput } from '@/src/config/currency';
@@ -45,17 +46,14 @@ import { categoryLabel } from '@/src/utils/categoryLabel';
 import { useAppColors } from '@/src/hooks/useAppColors';
 import { ICON_HIT_SLOP, MIN_TARGET } from '@/src/theme/a11y';
 import { ScanItemRow } from '@/src/components/scan/ScanItemRow';
-import { useLlmRefinement } from '@/src/hooks/useLlmRefinement';
-import { RefinementBanner } from '@/src/components/scan/RefinementBanner';
 import { DuplicateBanner } from '@/src/components/scan/DuplicateBanner';
-import { ProposalDiffModal } from '@/src/components/scan/modals/ProposalDiffModal';
 import {
   findOrCreateStore,
   getStoreByNormalizedName,
   normalizeStoreName,
 } from '@/src/db/queries/stores';
 import { createReceiptWithItems, findDuplicateReceipt } from '@/src/db/queries/receipts';
-import type { Receipt, NewReceipt } from '@/src/db/schema';
+import type { Receipt, NewReceipt, StoreParsingTemplate } from '@/src/db/schema';
 import { toNewItems, type SavedProduct } from '@/src/db/queries/items';
 import { getCategories } from '@/src/db/queries/categories';
 import { getTemplateByStoreId, deleteTemplate } from '@/src/db/queries/storeParsingTemplates';
@@ -109,6 +107,7 @@ export default function ScanReviewScreen() {
   const blocks = draft?.blocks ?? NO_BLOCKS;
   const dimensions = draft?.dimensions ?? FALLBACK_DIMENSIONS;
   const detectedTotal = draft?.detectedTotal ?? null;
+  const itemPricesNeedReview = draft?.itemPricesNeedReview;
   const fiscal = draft?.fiscal ?? null;
   const hasOcrResult = ocrText.length > 0;
   const isManualEntry = draft !== null && uri === '';
@@ -151,18 +150,21 @@ export default function ScanReviewScreen() {
   const [appliedZones, setAppliedZones] = useState<ZoneDefinition[]>(draft?.zones ?? NO_ZONES);
 
   const readReceipt = useCallback(
-    (zones: ZoneDefinition[]) =>
+    (zones: ZoneDefinition[], template?: StoreParsingTemplate) =>
       parseCapture({
         lines,
         blocks,
         ocrText,
         dimensions,
         zones,
+        template,
         detectedTotal,
+        itemPricesNeedReview,
         options: parserOptions,
+        assumeCanadian: true,
         fiscal,
       }),
-    [lines, blocks, ocrText, dimensions, detectedTotal, parserOptions, fiscal]
+    [lines, blocks, ocrText, dimensions, detectedTotal, itemPricesNeedReview, parserOptions, fiscal]
   );
 
   const [initialParsedData] = useState(() =>
@@ -225,38 +227,11 @@ export default function ScanReviewScreen() {
     };
   }, [storeName, receiptDate, receiptTime, receiptTotal]);
 
-  // Mirrors `parsedData` synchronously (writes happen alongside every
-  // `setParsedData` call, never via a passive effect) so the LLM refinement
-  // hook can merge against the live receipt instead of a stale snapshot,
-  // even while its own async model call is still in flight.
-  const parsedDataRef = useRef<ParsedReceipt | null>(initialParsedData);
-
-  const updateParsedData = useCallback((receipt: ParsedReceipt | null) => {
-    parsedDataRef.current = receipt;
-    setParsedData(receipt);
-  }, []);
-
-  const applyRefinement = useCallback(
-    (receipt: ParsedReceipt) => {
-      updateParsedData(receipt);
-    },
-    [updateParsedData]
-  );
-
-  const refinement = useLlmRefinement({
-    initial: initialParsedData,
-    currentRef: parsedDataRef,
-    lines,
-    detectedTotal,
-    onApply: applyRefinement,
-  });
-
   const [showStoreModal, setShowStoreModal] = useState(false);
   const [showDateModal, setShowDateModal] = useState(false);
   const [showItemModal, setShowItemModal] = useState(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showTotalModal, setShowTotalModal] = useState(false);
-  const [showDiffModal, setShowDiffModal] = useState(false);
   const [currentStoreId, setCurrentStoreId] = useState<number | null>(null);
   const [hasExistingTemplate, setHasExistingTemplate] = useState(false);
   const [templateApplied, setTemplateApplied] = useState(false);
@@ -304,11 +279,6 @@ export default function ScanReviewScreen() {
   // the user actually did.
   const cropRequestedRef = useRef(false);
 
-  const markEdited = useCallback(() => {
-    setHasManualEdits(true);
-    refinement.markEdited();
-  }, [refinement]);
-
   const applyZones = useCallback(
     (zones: ZoneDefinition[], origin: RereadOrigin) => {
       setAppliedZones(zones);
@@ -316,14 +286,14 @@ export default function ScanReviewScreen() {
 
       const reread = readReceipt(zones);
       if (reread) {
-        updateParsedData(reread);
+        setParsedData(reread);
         showSuccessToast(
           t('common.success'),
           origin === 'crop' ? t('scan.cropApplied') : t('scan.zonesReapplied')
         );
       }
     },
-    [readReceipt, updateParsedData, t]
+    [readReceipt, setParsedData, t]
   );
 
   // Zones redrawn in the editor, or detected over a crop, land in the draft;
@@ -358,47 +328,36 @@ export default function ScanReviewScreen() {
   useFocusEffect(
     useCallback(() => {
       // Templates only apply to PDF imports - camera images vary too much
-      if (!isPdf) return;
+      if (!isPdf || hasManualEdits || templateApplied || !currentStoreId || !parsedData) return;
+      let cancelled = false;
 
       // If we haven't applied a template yet and a store was identified,
       // re-check for templates (user might have just created one)
-      if (!templateApplied && currentStoreId) {
-        getTemplateByStoreId(currentStoreId)
-          .then((template) => {
-            if (
-              template &&
-              blocks.length > 0 &&
-              parsedData &&
-              shouldUseTemplate(template, parsedData.confidence)
-            ) {
-              const templateParsedData = parseWithTemplate(
-                blocks,
-                template,
-                ocrText || lines.join('\n'),
-                dimensions
-              );
-              updateParsedData(templateParsedData);
-              setTemplateApplied(true);
-              setHasExistingTemplate(true);
-              setAppliedZones(template.zones);
-            }
-          })
-          .catch((error) => logger.error('Template refetch failed:', error));
-      }
-    }, [
-      templateApplied,
-      currentStoreId,
-      blocks,
-      parsedData,
-      ocrText,
-      lines,
-      dimensions,
-      isPdf,
-      updateParsedData,
-    ])
+      getTemplateByStoreId(currentStoreId)
+        .then((template) => {
+          if (
+            cancelled ||
+            !template ||
+            !blocks.length ||
+            !shouldUseTemplate(template, parsedData.confidence)
+          )
+            return;
+          const templateParsedData = readReceipt(template.zones, template);
+          if (!templateParsedData) return;
+          setParsedData(templateParsedData);
+          setTemplateApplied(true);
+          setHasExistingTemplate(true);
+          setAppliedZones(template.zones);
+        })
+        .catch((error) => logger.error('Template refetch failed:', error));
+      return () => {
+        cancelled = true;
+      };
+    }, [templateApplied, currentStoreId, blocks, parsedData, isPdf, hasManualEdits, readReceipt])
   );
 
   useEffect(() => {
+    let cancelled = false;
     async function checkStoreTemplate() {
       if (!parsedData?.storeName) return;
 
@@ -408,28 +367,27 @@ export default function ScanReviewScreen() {
         .replace(/[^a-z0-9]/g, '');
 
       const store = await getStoreByNormalizedName(normalizedName);
+      if (cancelled) return;
       if (store) {
         setCurrentStoreId(store.id);
 
         // Templates only apply to PDF imports - camera images vary too much
         if (isPdf) {
           const template = await getTemplateByStoreId(store.id);
+          if (cancelled) return;
           setHasExistingTemplate(!!template);
 
           // Apply template if one exists and we haven't already applied it
           if (
             template &&
             !templateApplied &&
+            !hasManualEdits &&
             blocks.length > 0 &&
             shouldUseTemplate(template, parsedData.confidence)
           ) {
-            const templateParsedData = parseWithTemplate(
-              blocks,
-              template,
-              ocrText || lines.join('\n'),
-              dimensions
-            );
-            updateParsedData(templateParsedData);
+            const templateParsedData = readReceipt(template.zones, template);
+            if (!templateParsedData) return;
+            setParsedData(templateParsedData);
             setTemplateApplied(true);
             setAppliedZones(template.zones);
             return;
@@ -445,16 +403,17 @@ export default function ScanReviewScreen() {
     }
 
     checkStoreTemplate().catch((error) => logger.error('Template check failed:', error));
+    return () => {
+      cancelled = true;
+    };
   }, [
     parsedData?.storeName,
     parsedData?.confidence,
     isPdf,
     templateApplied,
     blocks,
-    dimensions,
-    ocrText,
-    lines,
-    updateParsedData,
+    hasManualEdits,
+    readReceipt,
   ]);
 
   const [editStoreName, setEditStoreName] = useState('');
@@ -481,8 +440,14 @@ export default function ScanReviewScreen() {
   const expectedTotal = itemsSum + (parsedData?.countryCode === 'CA' ? (parsedData.tax ?? 0) : 0);
   const totalsDiffer =
     Math.abs(Math.round(expectedTotal * 100) - Math.round(currentTotal * 100)) > 1;
+  const subtotalDifference = parsedData ? canadianSubtotalDifferenceCents(parsedData) : null;
+  const subtotalDiffers = subtotalDifference !== null && subtotalDifference !== 0;
   const canSave =
-    !!parsedData && parsedData.items.length > 0 && (parsedData.total ?? 0) > 0 && !totalsDiffer;
+    !!parsedData &&
+    parsedData.items.length > 0 &&
+    (parsedData.total ?? 0) > 0 &&
+    !totalsDiffer &&
+    parsedData.items.every((item) => !item.estimatedPrice);
 
   // Closing modals first prevents a SafeAreaProvider crash on Android, which
   // happens when SafeAreaView is unmounted during the native render cycle.
@@ -493,7 +458,6 @@ export default function ScanReviewScreen() {
     setShowCategoryModal(false);
     setShowTotalModal(false);
     setShowReading(false);
-    setShowDiffModal(false);
   };
 
   const handleDone = () => {
@@ -515,8 +479,8 @@ export default function ScanReviewScreen() {
   };
 
   const enterManualMode = () => {
-    updateParsedData({ ...createManualParsedReceipt(), confidence: 100 });
-    markEdited();
+    setParsedData({ ...createManualParsedReceipt(), confidence: 100 });
+    setHasManualEdits(true);
   };
 
   const showSavedReceipt = (receiptId: number) => {
@@ -598,11 +562,11 @@ export default function ScanReviewScreen() {
 
   const handleRemoveItem = (index: number) => {
     if (!parsedData) return;
-    updateParsedData({
+    setParsedData({
       ...parsedData,
       items: parsedData.items.filter((_, i) => i !== index),
     });
-    markEdited();
+    setHasManualEdits(true);
   };
 
   const openStoreEdit = () => {
@@ -612,8 +576,8 @@ export default function ScanReviewScreen() {
 
   const saveStoreEdit = () => {
     if (!parsedData) return;
-    updateParsedData({ ...parsedData, storeName: editStoreName.trim() || null });
-    markEdited();
+    setParsedData({ ...parsedData, storeName: editStoreName.trim() || null });
+    setHasManualEdits(true);
     setShowStoreModal(false);
   };
 
@@ -639,12 +603,12 @@ export default function ScanReviewScreen() {
       return;
     }
 
-    updateParsedData({
+    setParsedData({
       ...parsedData,
       date: newDate,
       time: editTime || null,
     });
-    markEdited();
+    setHasManualEdits(true);
     setShowDateModal(false);
   };
 
@@ -660,23 +624,23 @@ export default function ScanReviewScreen() {
     const newTotal = parseAmountInput(editTotal) ?? 0;
     const tax = parseAmountInput(editTax);
     if (parsedData.countryCode === 'CA' && (tax === null || tax < 0)) return;
-    updateParsedData({
+    setParsedData({
       ...parsedData,
       total: newTotal,
       currency: editCurrency,
       ...(parsedData.countryCode === 'CA' ? { tax, taxLines: undefined } : {}),
     });
-    markEdited();
+    setHasManualEdits(true);
     setShowTotalModal(false);
   };
 
   const setTotalToItemsSum = () => {
     if (!parsedData) return;
-    updateParsedData({
+    setParsedData({
       ...parsedData,
       total: expectedTotal,
     });
-    markEdited();
+    setHasManualEdits(true);
   };
 
   const openItemEdit = (index: number | null) => {
@@ -717,17 +681,17 @@ export default function ScanReviewScreen() {
     };
 
     if (editingItemIndex !== null) {
-      updateParsedData({
+      setParsedData({
         ...parsedData,
         items: parsedData.items.map((item, i) => (i === editingItemIndex ? newItem : item)),
       });
-      markEdited();
+      setHasManualEdits(true);
     } else {
-      updateParsedData({
+      setParsedData({
         ...parsedData,
         items: [...parsedData.items, newItem],
       });
-      markEdited();
+      setHasManualEdits(true);
     }
 
     setShowItemModal(false);
@@ -796,8 +760,8 @@ export default function ScanReviewScreen() {
       const reread = readReceipt(detectedZones);
       if (reread) {
         setAppliedZones(detectedZones);
-        updateParsedData(reread);
-        markEdited();
+        setParsedData(reread);
+        setHasManualEdits(true);
       }
 
       showSuccessToast(t('common.success'), t('scan.templateDeleted'));
@@ -851,6 +815,7 @@ export default function ScanReviewScreen() {
       }
       totalPriceLabel={formatPrice(item.totalPrice, parsedData?.currency)}
       categoryName={getCategoryName(item.categoryId)}
+      estimatedPrice={item.estimatedPrice}
       colors={colors}
       onEdit={openItemEdit}
       onRemove={handleRemoveItem}
@@ -904,7 +869,13 @@ export default function ScanReviewScreen() {
                     className="ml-2 flex-1"
                     style={{ color: colors.warning, fontFamily: fonts.medium, fontSize: 14 }}
                   >
-                    {t('scan.lowConfidence')}
+                    {t(
+                      parsedData.itemReadingIssue === 'count'
+                        ? 'scan.itemCountMismatch'
+                        : parsedData.itemReadingIssue === 'prices'
+                          ? 'scan.itemPricesUncertain'
+                          : 'scan.lowConfidence'
+                    )}
                   </Text>
                 </View>
               )}
@@ -984,13 +955,6 @@ export default function ScanReviewScreen() {
                 </ListGroup>
               </View>
 
-              <RefinementBanner
-                status={refinement.status}
-                onUndo={refinement.undoApplied}
-                onCompare={() => setShowDiffModal(true)}
-                onDismiss={refinement.dismissProposal}
-              />
-
               {duplicateReceipt && (
                 <DuplicateBanner
                   dateLabel={formatLocalizedDate(new Date(duplicateReceipt.dateTime), language)}
@@ -1066,6 +1030,7 @@ export default function ScanReviewScreen() {
                       variant="subtotal"
                       label={t('receipt.subtotal')}
                       amount={formatPrice(parsedData.subtotal, parsedData.currency)}
+                      danger={subtotalDiffers}
                     />
                   )}
                   {parsedData.discount !== null && parsedData.discount > 0 && (
@@ -1101,7 +1066,28 @@ export default function ScanReviewScreen() {
                     adornment={pencil}
                   />
 
-                  {totalsDiffer && (
+                  {subtotalDiffers && (
+                    <View className="flex-row items-start mt-2">
+                      <Ionicons name="alert-circle-outline" size={18} color={colors.error} />
+                      <Text
+                        className="flex-1 ml-2"
+                        style={{ color: colors.error, fontFamily: fonts.medium, fontSize: 13 }}
+                      >
+                        {t(
+                          subtotalDifference < 0
+                            ? 'scan.itemsBelowSubtotal'
+                            : 'scan.itemsAboveSubtotal',
+                          {
+                            amount: formatPrice(
+                              Math.abs(subtotalDifference) / 100,
+                              parsedData.currency
+                            ),
+                          }
+                        )}
+                      </Text>
+                    </View>
+                  )}
+                  {totalsDiffer && !subtotalDiffers && (
                     <View className="mt-2">
                       <View className="flex-row items-start">
                         <Ionicons name="alert-circle-outline" size={18} color={colors.error} />
@@ -1112,14 +1098,16 @@ export default function ScanReviewScreen() {
                           {t('scan.totalsMismatch')}
                         </Text>
                       </View>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="mt-2"
-                        onPress={setTotalToItemsSum}
-                      >
-                        {t('scan.matchToItemsSum')}
-                      </Button>
+                      {!parsedData.itemReadingIssue && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="mt-2"
+                          onPress={setTotalToItemsSum}
+                        >
+                          {t('scan.matchToItemsSum')}
+                        </Button>
+                      )}
                     </View>
                   )}
                 </Ticket>
@@ -1294,20 +1282,6 @@ export default function ScanReviewScreen() {
         onCancel={() => {
           pendingRemoveAction.current = null;
           setShowDiscardConfirm(false);
-        }}
-      />
-
-      <ProposalDiffModal
-        visible={showDiffModal}
-        current={parsedData}
-        proposed={refinement.proposal}
-        onAccept={() => {
-          refinement.acceptProposal();
-          setShowDiffModal(false);
-        }}
-        onDismiss={() => {
-          refinement.dismissProposal();
-          setShowDiffModal(false);
         }}
       />
     </View>

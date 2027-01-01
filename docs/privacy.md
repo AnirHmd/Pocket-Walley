@@ -21,8 +21,7 @@ un emplacement choisi et maîtrisé.
 
 Le téléchargement des dépendances et la compilation initiale nécessitent une connexion.
 Le client de développement contacte Metro sur l’ordinateur; l’APK autonome embarque
-son code et n’en a pas besoin. Aucun service OCR distant ou API d’IA payante n’est
-configuré pour le parcours Android canadien.
+son code et n’en a pas besoin. Le parcours Android canadien utilise l’OCR sur l’appareil.
 
 ## Désinstallation et dépannage
 

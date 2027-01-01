@@ -8,6 +8,7 @@ import { parseFiscalQr, type FiscalReceipt } from '../fiscal';
 import { extractTextFromPdf } from '../pdf';
 import { autoDetectZones } from './autoZoneDetector';
 import type { ZoneDefinition } from '../../types/zones';
+import { readRotatedReceipt, rereadItems } from './targetedReread';
 
 const logger = createScopedLogger('ProcessCapture');
 
@@ -26,6 +27,8 @@ export interface CaptureProcessInput {
   isPdf: boolean;
   /** The size the capture service reported, when it reported one. */
   knownDimensions?: Dimensions;
+  /** A manual crop filters the original photo geometry and must keep that reading. */
+  reread?: boolean;
   /**
    * Where the capture came from. Development builds record captures that name
    * one for the reading benchmark; a crop re-reads an image already recorded,
@@ -44,6 +47,7 @@ export interface CaptureProcessResult {
   dimensions: Dimensions;
   zones: ZoneDefinition[];
   detectedTotal: number | null;
+  itemPricesNeedReview?: boolean;
   /** A fiscal QR code read from the photo; null for PDFs and photos without one. */
   fiscal: FiscalReceipt | null;
   error?: CaptureProcessError;
@@ -105,14 +109,27 @@ async function processPdf(uri: string): Promise<CaptureProcessResult> {
 async function processImage(
   uri: string,
   known?: Dimensions,
-  source?: string
+  source?: string,
+  reread = true
 ): Promise<CaptureProcessResult> {
   const measured = known ?? (await measureImage(uri));
   const qrPayloads = decodeQrCodes(uri);
-  const result = await recognizeText(uri, measured);
+  const original = await recognizeText(uri, measured);
+  let result = original;
 
-  if (__DEV__ && source && result.raw) {
-    await recordCapture({ uri, raw: result.raw, knownDimensions: measured, source });
+  if (__DEV__ && source && original.raw) {
+    await recordCapture({ uri, raw: original.raw, knownDimensions: measured, source });
+  }
+
+  if (reread && /^(?:file|content):/i.test(uri)) {
+    try {
+      result = await readRotatedReceipt(uri, original, measured);
+      if (result === original && result.success && result.blocks.length > 0) {
+        result = await rereadItems(uri, result, measured);
+      }
+    } catch {
+      // Keep the earlier reading if the local enhancement cannot complete.
+    }
   }
 
   if (!result.success || result.text.length === 0) {
@@ -132,6 +149,7 @@ async function processImage(
     dimensions,
     zones,
     detectedTotal,
+    ...(result.itemPricesNeedReview ? { itemPricesNeedReview: true } : {}),
     fiscal,
   };
 }
@@ -141,10 +159,10 @@ async function processImage(
  * geometry that text was read in, and the zones detected over it.
  */
 export async function processCapture(input: CaptureProcessInput): Promise<CaptureProcessResult> {
-  const { uri, isPdf, knownDimensions, source } = input;
+  const { uri, isPdf, knownDimensions, source, reread } = input;
 
   try {
-    return isPdf ? await processPdf(uri) : await processImage(uri, knownDimensions, source);
+    return isPdf ? await processPdf(uri) : await processImage(uri, knownDimensions, source, reread);
   } catch (error) {
     logger.error('Processing error:', error);
     return failure(isPdf, 'ocr_failed');

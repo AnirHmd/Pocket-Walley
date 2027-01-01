@@ -60,6 +60,7 @@ export default function ReceiptCropScreen() {
         uri,
         isPdf: false,
         knownDimensions: parsedDimensions,
+        reread: false,
       });
       if (!processed.success) {
         showErrorToast(t('common.error'), t('errors.ocrFailed'));
@@ -95,6 +96,7 @@ export default function ReceiptCropScreen() {
         dimensions: processed.dimensions,
         zones: detected.zones,
         detectedTotal: detected.detectedTotal,
+        itemPricesNeedReview: processed.itemPricesNeedReview,
         fiscal: processed.fiscal ?? useScanDraftStore.getState().draft?.fiscal ?? null,
       });
       router.back();

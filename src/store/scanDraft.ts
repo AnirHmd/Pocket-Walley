@@ -25,6 +25,7 @@ export interface ScanDraft {
   dimensions: { width: number; height: number };
   zones: ZoneDefinition[];
   detectedTotal: number | null;
+  itemPricesNeedReview?: boolean;
   /** A fiscal QR code read from the photo, if it carried one. */
   fiscal: FiscalReceipt | null;
 }

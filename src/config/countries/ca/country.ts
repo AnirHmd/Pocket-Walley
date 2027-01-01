@@ -13,7 +13,7 @@ export const CANADA: CountryDefinition = {
   keywords: {
     total: ['TOTAL', 'TOTAL À PAYER', 'TOTAL A PAYER'],
     subtotal: ['SOUS-TOTAL', 'SOUS TOTAL', 'SUBTOTAL'],
-    tax: ['TPS', 'TVQ', 'GST', 'QST', 'HST', 'TVH'],
+    tax: ['TPS', 'TVQ', 'GST', 'QST', 'HST', 'TVH', 'PST', 'RST', 'TVP'],
     discount: ['RABAIS', 'COUPON', 'ÉCONOMIE', 'DISCOUNT'],
     quantity: ['QTÉ', 'QTE', 'QTY'],
     cash: ['COMPTANT', 'CASH'],

@@ -75,6 +75,7 @@ export default function ScanScreen() {
         dimensions: processed.dimensions,
         zones: processed.zones,
         detectedTotal: processed.detectedTotal,
+        itemPricesNeedReview: processed.itemPricesNeedReview,
         fiscal: processed.fiscal,
       });
 

@@ -70,6 +70,23 @@ describe('toOcrResult', () => {
 });
 
 describe('detectImageZones', () => {
+  it('does not pick the subtotal when ML Kit placed it in the same block as the total', () => {
+    const block = rawBlock([
+      rawLine('SÜUS-TOTAL $31.11', 20, 320, 160),
+      rawLine('TOTAL $34.22', 20, 360, 160),
+    ]);
+    const size = { width: 300, height: 600 };
+    const ocr = toOcrResult({ text: block.text, blocks: [block] }, size);
+    expect(detectImageZones(ocr, size).detectedTotal).toBe(34.22);
+  });
+
+  it('does not treat a standalone “total partiel” as the final total', () => {
+    const block = rawBlock([rawLine('TOTAL PARTIEL $31.11', 20, 320, 160)]);
+    const size = { width: 300, height: 600 };
+    const ocr = toOcrResult({ text: block.text, blocks: [block] }, size);
+    expect(detectImageZones(ocr, size).detectedTotal).toBeNull();
+  });
+
   it('finds the zones and printed total in the geometry the recognizer reported', () => {
     const ocr = toOcrResult(toMlkitText(MERCADONA_PHOTO_BLOCKS), { width: 612, height: 1122 });
 

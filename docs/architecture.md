@@ -45,12 +45,14 @@ Le développement utilise Metro pour envoyer le code au client Android. Un APK
 Cette adaptation n’ajoute aucune API distante de traitement OCR, aucun backend et
 aucune synchronisation des données de l’utilisateur.
 
-Le projet conserve des modules iOS, des modèles de reçus européens et un service de
-raffinement Apple hérités de CestApp. Ils ne constituent pas une API utilisée par
-l’application Android canadienne. Les supprimer demanderait une analyse et des tests
-distincts; ils restent rangés dans leurs dossiers d’origine.
+Le projet conserve des modules iOS et des modèles de reçus européens hérités de CestApp.
 
 ## Limites actuelles
+
+Pour les reçus canadiens, le moteur reconstruit d’abord les rangées depuis leur
+position dans l’image. Si les articles et taxes ne totalisent pas le montant imprimé,
+il peut retenir les lignes OCR d’origine si elles concordent avec le total. Un total
+absent ou un écart de montants reste visible à l’étape de vérification.
 
 Les règles canadiennes sont une première adaptation, avec des tests synthétiques et
 quelques essais sur téléphone. Les formats de consignes, retours, coupons non adjacents

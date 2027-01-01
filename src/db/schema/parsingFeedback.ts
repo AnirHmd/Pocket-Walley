@@ -15,10 +15,7 @@ export type FeedbackFieldType =
   | 'date'
   | 'store_name'
   | 'item_added'
-  | 'item_removed'
-  | 'llm_accepted'
-  | 'llm_rejected'
-  | 'llm_auto_applied';
+  | 'item_removed';
 
 /**
  * Parsing feedback table

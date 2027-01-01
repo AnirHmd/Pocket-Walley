@@ -21,6 +21,7 @@ export interface ParsedItem {
   totalPrice: number;
   unit: 'each' | 'kg' | 'lb' | 'oz' | 'g' | 'l' | 'ml' | null;
   confidence: number;
+  estimatedPrice?: boolean;
 }
 
 export interface ParsedReceipt {
@@ -38,6 +39,7 @@ export interface ParsedReceipt {
   paymentMethod: 'cash' | 'card' | 'digital' | null;
   rawText: string;
   confidence: number;
+  itemReadingIssue?: 'count' | 'prices';
   // Chain-specific fields
   chainId?: string | null;
   chainName?: string | null;

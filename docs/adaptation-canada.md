@@ -180,8 +180,7 @@ lancer_android.cmd
 ```
 
 Sur ce poste, depuis le dossier du projet, `./lancer_android.ps1` prépare les variables
-de la session, utilise le JDK 17 portable et retrouve npm via Codex si nécessaire. Il installe
-les dépendances si elles sont absentes, puis lance Expo Android. Il faut un émulateur
+de la session et utilise le JDK 17 portable si disponible. Il installe les dépendances si elles sont absentes, puis lance Expo Android. Il faut un émulateur
 démarré ou un téléphone avec débogage USB. Le script ne modifie pas les variables système.
 
 Installer Node compatible avec Expo 57 et npm, Android Studio, son SDK Android et un JDK 17.
@@ -204,10 +203,6 @@ Expo Go ne charge pas les modules OCR natifs. `expo run:android` génère les fi
 natifs, compile puis installe un client de développement. Aucun backend n’est nécessaire.
 Le démarrage Metro peut demander Internet sur le poste pour installer les outils, mais
 la lecture des reçus et SQLite s’exécutent ensuite sur l’appareil.
-
-Dans cette session, Node est fourni par Codex et npm n’était pas sur le PATH. L’installation
-a utilisé le lanceur pnpm fourni avec Codex pour exécuter npm 11, sans changer le gestionnaire
-du projet. Les tests peuvent demander des permissions pour leur cache temporaire Windows.
 
 ## Vérifications de cette première étape
 

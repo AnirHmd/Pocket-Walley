@@ -2,8 +2,15 @@ import { createManualParsedReceipt, type ParsedItem, type ParsedReceipt } from '
 import { matchItems, nameSimilarity, normalizeName, scoreRecord, stability } from '../score';
 import type { TruthTicket } from '../types';
 
-function item(name: string, totalPrice: number): ParsedItem {
-  return { name, quantity: 1, unitPrice: totalPrice, totalPrice, unit: null, confidence: 90 };
+function item(name: string, totalPrice: number, quantity = 1): ParsedItem {
+  return {
+    name,
+    quantity,
+    unitPrice: totalPrice / quantity,
+    totalPrice,
+    unit: null,
+    confidence: 90,
+  };
 }
 
 function receipt(overrides: Partial<ParsedReceipt> = {}): ParsedReceipt {
@@ -11,7 +18,7 @@ function receipt(overrides: Partial<ParsedReceipt> = {}): ParsedReceipt {
     ...createManualParsedReceipt(new Date(2026, 7, 11)),
     storeName: 'Mercadona',
     total: 4.5,
-    items: [item('BEBIDA AVENA', 1), item('ZUMO NARANJA C/PULPA', 3.5)],
+    items: [item('BEBIDA AVENA', 1), item('ZUMO NARANJA C/PULPA', 3.5, 2)],
     ...overrides,
   };
 }
@@ -64,13 +71,13 @@ describe('matchItems', () => {
   });
 
   it('accepts a name misread by a letter', () => {
-    const parsed = [item('BEBIDA AVENA', 1), item('ZUMO NARANIA C/PULPA', 3.5)];
+    const parsed = [item('BEBIDA AVENA', 1), item('ZUMO NARANIA C/PULPA', 3.5, 2)];
 
     expect(matchItems(parsed, TRUTH.items).found).toBe(2);
   });
 
   it('rejects a different name at the same price', () => {
-    const parsed = [item('ENTREGADO', 1), item('ZUMO NARANJA C/PULPA', 3.5)];
+    const parsed = [item('ENTREGADO', 1), item('ZUMO NARANJA C/PULPA', 3.5, 2)];
 
     const match = matchItems(parsed, TRUTH.items);
 
@@ -111,7 +118,7 @@ describe('scoreRecord', () => {
       store: 'MERCADONA',
       date: '2026-08-11',
       total: 450,
-      items: '100,350',
+      items: '["BEBIDA AVENA:1:100","ZUMO NARANJA C/PULPA:2:350"]',
     });
   });
 
@@ -124,6 +131,32 @@ describe('scoreRecord', () => {
 
     expect(score.total).toBe(false);
     expect(score.fullyCorrect).toBe(false);
+  });
+
+  it('fails a correct amount in the wrong currency when the reference labels the currency', () => {
+    const truth = { ...TRUTH, currency: 'CAD' };
+    expect(scoreRecord('a', receipt({ currency: 'EUR' }), truth).total).toBe(false);
+    expect(scoreRecord('a', receipt({ currency: 'CAD' }), truth).total).toBe(true);
+  });
+
+  it('distinguishes swapped prices and incorrect quantities even when the total is exact', () => {
+    const swapped = scoreRecord(
+      'a',
+      receipt({
+        items: [item('BEBIDA AVENA', 3.5), item('ZUMO NARANJA C/PULPA', 1, 2)],
+      }),
+      TRUTH
+    );
+    const incorrectQuantity = scoreRecord(
+      'b',
+      receipt({
+        items: [item('BEBIDA AVENA', 1), item('ZUMO NARANJA C/PULPA', 3.5)],
+      }),
+      TRUTH
+    );
+    expect(swapped).toMatchObject({ total: true, itemsFound: 0, fullyCorrect: false });
+    expect(swapped.answers.items).not.toBe(scoreRecord('c', receipt(), TRUTH).answers.items);
+    expect(incorrectQuantity).toMatchObject({ total: true, itemsFound: 1, fullyCorrect: false });
   });
 
   it('fails a date on another day', () => {

@@ -8,6 +8,7 @@ import type { ZoneDefinition, ZoneType, NormalizedBoundingBox } from '../../type
 import { createScopedLogger } from '../../utils/debug';
 import { detectRegionFromText, type RegionalPreset } from '../../config/regionalPresets';
 import { containsKeyword } from './parseUtils';
+import { amountLabel, isSubtotalLine, printedTotalPriority, RECEIPT_MONEY } from './receiptTotal';
 
 const logger = createScopedLogger('AutoZoneDetector');
 
@@ -229,7 +230,18 @@ function containsDate(text: string): boolean {
  */
 function isTotalLine(text: string): boolean {
   const lower = text.toLowerCase();
-  return TOTAL_KEYWORDS.some((kw) => containsKeyword(lower, kw));
+  return isSubtotalLine(text) || TOTAL_KEYWORDS.some((kw) => containsKeyword(lower, kw));
+}
+
+function totalBlockText(block: NormalizedBlock): string {
+  if (!block.lines.some(({ text }) => isSubtotalLine(text))) return block.text;
+  return block.lines
+    .map(({ text }) => text)
+    .filter((text) => {
+      const money = text.match(RECEIPT_MONEY);
+      return printedTotalPriority(amountLabel(money ? text.slice(0, money.index) : text)) > 0;
+    })
+    .join(' ');
 }
 
 /**
@@ -569,19 +581,20 @@ export function autoDetectZones(
   // First, try to find a block with both total keyword AND price
   for (let i = sortedBlocks.length - 1; i >= 0; i--) {
     const block = sortedBlocks[i];
-    const upper = block.text.toUpperCase();
-    const lower = block.text.toLowerCase();
+    const text = totalBlockText(block);
+    const upper = text.toUpperCase();
+    const lower = text.toLowerCase();
 
     // Check for any total keyword (from preset or default)
     const hasTotalKeyword = totalKeywords.some((kw) => containsKeyword(upper, kw.toUpperCase()));
     const isSubtotal = lower.includes('sub');
-    const hasPrice = containsPrice(block.text);
+    const hasPrice = containsPrice(text);
 
     if (hasTotalKeyword && !isSubtotal && hasPrice) {
       zones.push(createZone('total', block.normalizedBoundingBox, 0.03));
       debug.totalFound = true;
       // Extract the actual total value
-      detectedTotal = extractPriceValue(block.text);
+      detectedTotal = extractPriceValue(text);
       logger.log(
         'Found total (same block):',
         block.text.substring(0, 30),
@@ -601,8 +614,9 @@ export function autoDetectZones(
     // Find the total keyword (search from bottom up, skip subtotals)
     for (let i = sortedBlocks.length - 1; i >= 0; i--) {
       const block = sortedBlocks[i];
-      const upper = block.text.toUpperCase();
-      const lower = block.text.toLowerCase();
+      const text = totalBlockText(block);
+      const upper = text.toUpperCase();
+      const lower = text.toLowerCase();
 
       const hasTotalKeyword = totalKeywords.some((kw) => containsKeyword(upper, kw.toUpperCase()));
       const isSubtotal = lower.includes('sub') || lower.includes('parcial');
@@ -631,7 +645,7 @@ export function autoDetectZones(
         // Look for prices within 10% of image height below the total keyword
         const distance = blockY - totalKeywordY;
 
-        if (distance >= -0.02 && distance < 0.1 && containsPrice(block.text)) {
+        if (distance >= -0.02 && distance < 0.1 && containsPrice(totalBlockText(block))) {
           // Prefer standalone prices (not item lines with product names)
           const isStandalone = isStandalonePrice(block.text);
           const effectiveDistance = isStandalone ? distance : distance + 0.05; // Penalize non-standalone
@@ -659,7 +673,7 @@ export function autoDetectZones(
         zones.push(createZone('total', extendedBbox, 0.02));
         debug.totalFound = true;
         // Extract the actual total value from the price block
-        detectedTotal = extractPriceValue(nearestPriceBlock.text);
+        detectedTotal = extractPriceValue(totalBlockText(nearestPriceBlock));
         logger.log(
           'Found total (split blocks):',
           totalKeywordBlock.text.substring(0, 20),

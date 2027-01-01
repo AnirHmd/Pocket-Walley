@@ -1,9 +1,4 @@
 $ErrorActionPreference = 'Stop'
-$runtimeDirectory = Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/node'
-$nodeCommand = Get-Command node.exe -ErrorAction SilentlyContinue
-$nodeExecutable = if ($nodeCommand) { $nodeCommand.Source } else { Join-Path $runtimeDirectory 'bin/node.exe' }
-if (-not (Test-Path -LiteralPath $nodeExecutable)) { throw 'Installez Node.js et npm.' }
-$env:PATH = "$(Split-Path $nodeExecutable);$env:PATH"
 $jdkDirectory = Join-Path $PSScriptRoot '../tools/jdk17'
 if (Test-Path -LiteralPath $jdkDirectory) {
   $jdk = Get-ChildItem -LiteralPath $jdkDirectory -Directory | Select-Object -First 1
@@ -16,23 +11,19 @@ $env:NODE_ENV = 'production'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_PUBLIC_SCREENSHOTS = '0'
 
+$npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
+if (-not $npmCommand) { throw 'Installez Node.js et npm.' }
+
 function Invoke-ProjectNpm {
   param([string[]] $NpmArguments)
-  $npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
-  if ($npmCommand) {
-    & $npmCommand.Source @NpmArguments
-  } else {
-    $pnpmCli = Join-Path $runtimeDirectory 'node_modules/pnpm/bin/pnpm.cjs'
-    if (-not (Test-Path -LiteralPath $pnpmCli)) { throw 'Installez npm.' }
-    & $nodeExecutable $pnpmCli dlx npm@11 @NpmArguments
-  }
+  & $npmCommand.Source @NpmArguments
   if ($LASTEXITCODE -ne 0) { throw "La commande npm a echoue (code $LASTEXITCODE)." }
 }
 
 Push-Location $PSScriptRoot
 try {
   if (-not (Test-Path -LiteralPath 'node_modules/expo/bin/cli')) {
-    Invoke-ProjectNpm -NpmArguments @('ci', '--include=dev')
+    Invoke-ProjectNpm -NpmArguments @('ci', '--legacy-peer-deps', '--include=dev')
   }
   if (-not (Test-Path -LiteralPath 'android/gradlew.bat')) {
     Invoke-ProjectNpm -NpmArguments @('exec', '--', 'expo', 'prebuild', '--platform', 'android', '--no-install')

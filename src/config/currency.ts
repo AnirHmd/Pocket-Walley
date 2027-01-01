@@ -21,9 +21,16 @@ export const CURRENCIES: Record<string, Currency> = {
     decimals: 2,
     markers: [/CA\$/, /\bCAD\b/],
   },
-  EUR: { code: 'EUR', symbol: '€', name: 'Euro', decimals: 2, markers: [/€/, /\bEUR\b/] },
+  EUR: { code: 'EUR', symbol: '€', name: 'Euro', decimals: 2, markers: [/€(?!\p{L})/u, /\bEUR\b/] },
   GBP: { code: 'GBP', symbol: '£', name: 'Pound sterling', decimals: 2, markers: [/£/, /\bGBP\b/] },
   USD: { code: 'USD', symbol: 'US$', name: 'US dollar', decimals: 2, markers: [/US\$/, /\bUSD\b/] },
+  INR: {
+    code: 'INR',
+    symbol: '₹',
+    name: 'Indian rupee',
+    decimals: 2,
+    markers: [/₹/, /\bINR\b/, /\bRs\.\s*\d/i],
+  },
   CHF: { code: 'CHF', symbol: 'CHF', name: 'Swiss franc', decimals: 2, markers: [/\bCHF\b/] },
   PLN: {
     code: 'PLN',

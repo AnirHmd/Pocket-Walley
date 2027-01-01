@@ -22,6 +22,7 @@ interface ScanItemRowProps {
   unitPriceLabel: string | null;
   totalPriceLabel: string;
   categoryName: string | null;
+  estimatedPrice?: boolean;
   colors: ReviewColors;
   onEdit: (index: number) => void;
   onRemove: (index: number) => void;
@@ -35,6 +36,7 @@ function ScanItemRowComponent({
   unitPriceLabel,
   totalPriceLabel,
   categoryName,
+  estimatedPrice,
   colors,
   onEdit,
   onRemove,
@@ -44,7 +46,9 @@ function ScanItemRowComponent({
     quantity !== 1 && unitPriceLabel
       ? `${quantity}${unit ? ` ${unit}` : 'x'} @ ${unitPriceLabel}`
       : null;
-  const meta = [quantityLabel, categoryName].filter(Boolean).join(' · ');
+  const meta = [quantityLabel, categoryName, estimatedPrice && t('scan.estimatedItemPrice')]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <TicketLine
